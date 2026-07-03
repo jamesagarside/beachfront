@@ -14,8 +14,8 @@
  * to `[]`, so classification and the run strip degrade calmly (ADR-0003).
  */
 import type { RepoRef } from "../config.ts";
-import type { Issue } from "../github/issues.ts";
-import type { AgentRun } from "../github/runs.ts";
+import type { Issue } from "./issue.ts";
+import type { AgentRun } from "./run.ts";
 import type { TriageMapping } from "../triage/mapping.ts";
 
 export interface EstateDataSource {

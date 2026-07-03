@@ -1,5 +1,5 @@
 import type { RepoRef } from "../config.ts";
-import { summarizeRuns } from "./runsSummary.ts";
+import { summarizeRuns } from "../core/runsSummary.ts";
 import { useRegistryRuns } from "./useRegistryRuns.ts";
 
 /**

@@ -2,8 +2,8 @@ import { buildRepoDeck, DECK_COLUMN_ORDER } from "./repoDeck.ts";
 import { makeIssue, makeRun } from "./testSource.ts";
 import { defaultTriageMapping } from "../triage/mapping.ts";
 import type { RepoEstate } from "./estate.ts";
-import type { AgentRun } from "../github/runs.ts";
-import type { Issue } from "../github/issues.ts";
+import type { AgentRun } from "./run.ts";
+import type { Issue } from "./issue.ts";
 
 const REPO = { owner: "alpha", repo: "one" };
 const mapping = defaultTriageMapping();

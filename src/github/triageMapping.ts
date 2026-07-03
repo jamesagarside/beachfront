@@ -1,6 +1,10 @@
 import { Octokit } from "octokit";
 import type { RepoRef } from "../config.ts";
-import { parseTriageLabels, type TriageMapping } from "../triage/mapping.ts";
+import {
+  parseTriageLabels,
+  TRIAGE_LABELS_PATH,
+  type TriageMapping,
+} from "../triage/mapping.ts";
 
 /**
  * Fetches a Managed repo's triage Mapping — its `docs/agents/triage-labels.md`
@@ -9,8 +13,11 @@ import { parseTriageLabels, type TriageMapping } from "../triage/mapping.ts";
  * canonical roles. A repo that ships no contract (404), or one we simply can't
  * read, yields `null`: classification degrades to raw labels rather than
  * failing the view.
+ *
+ * The contract's path lives in the triage domain (ADR-0010); re-exported here
+ * for callers that already read it from this fetcher.
  */
-export const TRIAGE_LABELS_PATH = "docs/agents/triage-labels.md";
+export { TRIAGE_LABELS_PATH };
 
 export async function fetchTriageMapping(
   token: string,

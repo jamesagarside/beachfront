@@ -13,10 +13,9 @@
  */
 import type { RepoRef } from "../config.ts";
 import type { EstateDataSource } from "../core/dataSource.ts";
-import type { Issue } from "../github/issues.ts";
-import { type AgentRun, normalizeRunStatus } from "../github/runs.ts";
-import { TRIAGE_LABELS_PATH } from "../github/triageMapping.ts";
-import { parseTriageLabels } from "../triage/mapping.ts";
+import type { Issue } from "../core/issue.ts";
+import { type AgentRun, normalizeRunStatus } from "../core/run.ts";
+import { parseTriageLabels, TRIAGE_LABELS_PATH } from "../triage/mapping.ts";
 
 /** Run a command, returning its stdout. Throws on a non-zero exit. */
 export type RunCommand = (command: string, args: string[]) => string;
