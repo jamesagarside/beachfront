@@ -1,4 +1,5 @@
 import type { RepoRef } from "../config.ts";
+import { buildRepoDeck } from "../core/repoDeck.ts";
 import { AgentRuns } from "../github/AgentRuns.tsx";
 import { GitHubAuthError } from "../github/issues.ts";
 import { useAgentRuns } from "../github/useRuns.ts";
@@ -17,6 +18,11 @@ import { StatusCounts } from "./StatusCounts.tsx";
  * same cached per-repo queries the rest of the app uses, so opening a deck costs
  * no extra fetches.
  *
+ * The board, the count line, and the run metrics all derive from one call to the
+ * shared core's {@link buildRepoDeck} (#109, ADR-0010) — the same view-model the
+ * MCP deck renders — so the web deck and the MCP deck give one answer for where
+ * every issue sits and how the runs are doing, and cannot drift.
+ *
  * A deep-linked repo is resolved against the Registry by the router; here we
  * only handle the read itself. A token that can't read the repo gets an honest,
  * calm message with a way back to the Shoreline — never a blank pane (ADR-0001).
@@ -34,6 +40,12 @@ export function RepoDeck({
 
   const slug = `${repo.owner}/${repo.repo}`;
 
+  // One canonical view-model for all three panes (#109): the same bucketing and
+  // run fold the MCP deck stands on, so the surfaces can't disagree.
+  const deck = issues
+    ? buildRepoDeck({ repo, issues, mapping: mapping ?? null, runs: runs ?? [] })
+    : null;
+
   return (
     <div className="flex flex-col gap-10">
       <header>
@@ -41,9 +53,9 @@ export function RepoDeck({
           <span className="text-deep-sea/50">{repo.owner}/</span>
           <span className="font-medium">{repo.repo}</span>
         </h2>
-        {issues && issues.length > 0 && (
+        {deck && issues && issues.length > 0 && (
           <div className="mt-2">
-            <StatusCounts issues={issues} mapping={mapping ?? null} />
+            <StatusCounts counts={deck.counts} />
           </div>
         )}
         {/* Horizon line — the brand's sea/sky seam, closing the masthead. */}
@@ -71,7 +83,7 @@ export function RepoDeck({
         </div>
       )}
 
-      {issues && (
+      {deck && issues && (
         <>
           <section aria-labelledby="deck-board-heading">
             <h3
@@ -83,12 +95,12 @@ export function RepoDeck({
             {issues.length === 0 ? (
               <p className="text-deep-sea/60">No open issues — all calm.</p>
             ) : (
-              <KanbanBoard issues={issues} mapping={mapping ?? null} />
+              <KanbanBoard columns={deck.columns} />
             )}
           </section>
 
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-            <RunMetricsPanel runs={runs ?? []} />
+            <RunMetricsPanel summary={deck.runs} runs={runs ?? []} />
             <AgentRuns token={token} repo={repo} />
           </div>
         </>
