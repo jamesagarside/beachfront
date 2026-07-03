@@ -2,15 +2,18 @@
  * The mission deck's one-line status summary (#81, ADR-0009).
  *
  * A deck shouldn't shout. This renders the per-role counts as a single calm
- * line — "5 ready for agent · 2 need triage" — and nothing more. Zero-count
- * roles drop out so the line stays short, and an empty repo reads "all calm"
- * rather than a row of noughts. Coral is the brand's "needs a human" colour, so
- * only the human-facing buckets (untriaged, needs triage, ready for human) wear
- * it; ready-for-agent is tide teal ("in hand"); the rest stay neutral deep-sea.
+ * line — "5 ready for agent · 2 need triage" — and nothing more. The counts come
+ * from the shared core's {@link buildRepoDeck} (#109, ADR-0010), the same
+ * view-model the Kanban board and the MCP deck render from, so this line can
+ * never drift from the board beside it: an issue with no single state role
+ * (category-only, conflicting, or in a repo with no Mapping) is counted as
+ * `untriaged`, exactly where the board places it. Zero-count roles drop out so
+ * the line stays short, and a repo with only untriaged noise still reads
+ * honestly. Coral is the brand's "needs a human" colour, so only the
+ * human-facing buckets (untriaged, needs triage, ready for human) wear it;
+ * ready-for-agent is tide teal ("in hand"); the rest stay neutral deep-sea.
  */
-import { countIssuesByRole } from "./statusCounts.ts";
-import type { Issue } from "../github/issues.ts";
-import type { TriageMapping } from "../triage/mapping.ts";
+import { DECK_COLUMN_ORDER, type DeckColumnKey } from "../core/repoDeck.ts";
 
 interface RoleStyle {
   /** Human-readable wording for the line. */
@@ -29,27 +32,22 @@ const ROLE_STYLES: Record<string, RoleStyle> = {
 };
 
 export function StatusCounts({
-  issues,
-  mapping,
+  counts,
 }: {
-  issues: Issue[];
-  mapping: TriageMapping | null;
+  counts: Record<DeckColumnKey, number>;
 }) {
-  const counts = countIssuesByRole(issues, mapping).filter(
-    ({ count }) => count > 0,
-  );
+  const shown = DECK_COLUMN_ORDER.map((role) => ({
+    role,
+    count: counts[role],
+  })).filter(({ count }) => count > 0);
 
-  if (counts.length === 0) {
-    return (
-      <p className="text-sm text-deep-sea/60">
-        {issues.length === 0 ? "no open issues" : "all calm"}
-      </p>
-    );
+  if (shown.length === 0) {
+    return <p className="text-sm text-deep-sea/60">all calm</p>;
   }
 
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-deep-sea/70">
-      {counts.map(({ role, count }, index) => {
+      {shown.map(({ role, count }, index) => {
         const style = ROLE_STYLES[role] ?? {
           word: role,
           tone: "text-deep-sea/70",

@@ -1,13 +1,16 @@
 import type { AgentRun } from "../github/runs.ts";
 import { formatAge } from "../github/IssueList.tsx";
-import { summarizeRunMetrics } from "./runMetrics.ts";
+import type { RunSummary } from "../core/repoDeck.ts";
 
 /**
  * Per-repo Agent-run metrics panel (#82, ADR-0009): the mission-deck read of
  * one repo's run health — success vs failure, the settled success rate, and how
- * much has run lately. It reuses the stat-tile idiom (a `<dl>` of dt/dd tiles,
- * text-2xl font-semibold, one semantic colour per state) from
- * {@link RunningAgentsSummary} and {@link AgentRuns} so the panes read alike.
+ * much has run lately. The numbers come from the shared core's
+ * {@link buildRepoDeck} run summary (#109, ADR-0010), the same fold the MCP deck
+ * shows, so the two surfaces' run metrics cannot drift. It reuses the stat-tile
+ * idiom (a `<dl>` of dt/dd tiles, text-2xl font-semibold, one semantic colour
+ * per state) from {@link RunningAgentsSummary} and {@link AgentRuns} so the
+ * panes read alike.
  *
  * Colour follows the brand palette: tide teal for succeeded (healthy), coral
  * for failed — surfaced plainly, not as an alarm (a failed run is information,
@@ -18,9 +21,18 @@ import { summarizeRunMetrics } from "./runMetrics.ts";
  * yet, so it reads a calm "not yet reported" in driftwood rather than a guessed
  * or hidden number. It stays visible so the gap is honest and the wiring is
  * ready when a real source appears.
+ *
+ * The recent-run window itself (`runs`) is still passed for the "last run" age —
+ * the newest timestamp isn't part of the deck fold — but every count derives
+ * from `summary`.
  */
-export function RunMetricsPanel({ runs }: { runs: AgentRun[] }) {
-  const metrics = summarizeRunMetrics(runs);
+export function RunMetricsPanel({
+  summary,
+  runs,
+}: {
+  summary: RunSummary;
+  runs: AgentRun[];
+}) {
   const newest = mostRecent(runs);
 
   return (
@@ -32,22 +44,22 @@ export function RunMetricsPanel({ runs }: { runs: AgentRun[] }) {
         Run metrics
       </h3>
 
-      {runs.length === 0 ? (
+      {summary.total === 0 ? (
         <p className="mt-3 text-deep-sea/60">No agent runs yet — all quiet.</p>
       ) : (
         <>
           <dl className="mt-4 flex flex-wrap gap-3">
             <Tile label="Succeeded" className="text-tide-teal">
-              {metrics.succeeded}
+              {summary.succeeded}
             </Tile>
             <Tile label="Failed" className="text-coral">
-              {metrics.failed}
+              {summary.failed}
             </Tile>
             <Tile label="Success rate" className="text-deep-sea">
-              {formatRate(metrics.successRate)}
+              {formatRate(summary.successRate)}
             </Tile>
             <Tile label="Runs in window" className="text-deep-sea">
-              {metrics.total}
+              {summary.total}
             </Tile>
             {/* ADR-0009: token usage has no source yet — a calm, labelled slot. */}
             <Tile label="Token usage" className="text-driftwood text-base">

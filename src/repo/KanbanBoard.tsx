@@ -1,9 +1,11 @@
 /**
  * The per-repo Kanban board (#80, ADR-0009): open issues laid out left-to-right
  * by canonical triage state, so where work sits in the `triage` lifecycle is
- * legible at a glance. The bucketing lives in {@link bucketIssuesByRole}; this
- * component is purely presentational and reuses the app's established card and
- * badge idiom (see IssueList / AgentRuns).
+ * legible at a glance. The bucketing lives in the shared core's
+ * {@link buildRepoDeck} (#109, ADR-0010) — the same view-model the MCP deck
+ * renders from — so the two surfaces' boards cannot disagree on where an issue
+ * lands. This component is purely presentational and reuses the app's
+ * established card and badge idiom (see IssueList / AgentRuns).
  *
  * Palette per the brand: coral is reserved for the states that need a human to
  * act — untriaged and needs-triage — carried on those columns' top seam and
@@ -12,9 +14,7 @@
  * the two surfaces' boards read alike. Empty columns render a calm, dimmed
  * "none" rather than vanishing, so the board's shape stays stable.
  */
-import { bucketIssuesByRole } from "./kanban.ts";
-import type { Issue } from "../github/issues.ts";
-import type { TriageMapping } from "../triage/mapping.ts";
+import type { DeckColumn } from "../core/repoDeck.ts";
 
 /** Columns whose work is waiting on a human — coral, per the brand. The same
  * set the StatusCounts line and the MCP deck renderer colour coral. */
@@ -26,6 +26,11 @@ const NEEDS_HUMAN: ReadonlySet<string> = new Set([
 
 /** Columns whose work is fed and in hand — tide teal. */
 const IN_HAND: ReadonlySet<string> = new Set(["ready-for-agent"]);
+
+/** Human-readable column heading — canonical roles are hyphenated; we space them. */
+function labelForRole(role: string): string {
+  return role.replace(/-/g, " ");
+}
 
 /**
  * A column's accent — the same semantic seam the MCP deck renderer draws, so
@@ -41,15 +46,7 @@ function columnAccent(role: string, empty: boolean): string {
   return "border-t-driftwood/50";
 }
 
-export function KanbanBoard({
-  issues,
-  mapping,
-}: {
-  issues: Issue[];
-  mapping: TriageMapping | null;
-}) {
-  const columns = bucketIssuesByRole(issues, mapping);
-
+export function KanbanBoard({ columns }: { columns: DeckColumn[] }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 pb-3">
       <div className="flex items-start gap-3">
@@ -68,7 +65,7 @@ export function KanbanBoard({
             >
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <h3 className="text-sm font-medium text-deep-sea/80">
-                  {column.label}
+                  {labelForRole(column.role)}
                 </h3>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs ${
