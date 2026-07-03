@@ -15,8 +15,8 @@
  */
 import { classify } from "../triage/classify.ts";
 import type { RepoRef } from "../config.ts";
-import type { Issue } from "../github/issues.ts";
-import type { AgentRun } from "../github/runs.ts";
+import type { Issue } from "./issue.ts";
+import type { AgentRun } from "./run.ts";
 import { CANONICAL_STATE_ROLES } from "../triage/mapping.ts";
 import type { RepoEstate } from "./estate.ts";
 

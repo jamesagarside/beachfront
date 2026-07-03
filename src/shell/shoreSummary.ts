@@ -11,9 +11,9 @@
  * what "needs a human" means.
  */
 import type { RepoRef } from "../config.ts";
-import { buildAttentionQueue } from "../github/attentionQueue.ts";
-import type { RepoRuns } from "../github/runsSummary.ts";
-import type { RepoIssues } from "../github/useRegistryIssues.ts";
+import { buildAttentionQueue } from "../core/attentionQueue.ts";
+import type { RepoIssues } from "../core/issue.ts";
+import type { RepoRuns } from "../core/runsSummary.ts";
 
 /** One Managed repo's at-a-glance health for the shore grid. */
 export interface RepoHealth {

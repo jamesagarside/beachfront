@@ -15,12 +15,12 @@ import type { RepoRef } from "../config.ts";
 import {
   buildAttentionQueue,
   type AttentionQueue,
-} from "../github/attentionQueue.ts";
+} from "./attentionQueue.ts";
 import {
   buildReadyForAgentPool,
   type PoolItem,
-} from "../github/readyForAgentPool.ts";
-import type { AgentRun } from "../github/runs.ts";
+} from "./readyForAgentPool.ts";
+import type { AgentRun } from "./run.ts";
 import type { Estate, RepoEstate } from "./estate.ts";
 
 /** One repo's compact health summary in the shore grid. */

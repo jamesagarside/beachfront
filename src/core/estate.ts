@@ -11,8 +11,8 @@
  * the repo still renders (ADR-0003). Repos load concurrently.
  */
 import type { RepoRef } from "../config.ts";
-import type { Issue } from "../github/issues.ts";
-import type { AgentRun } from "../github/runs.ts";
+import type { Issue } from "./issue.ts";
+import type { AgentRun } from "./run.ts";
 import type { TriageMapping } from "../triage/mapping.ts";
 import type { EstateDataSource } from "./dataSource.ts";
 

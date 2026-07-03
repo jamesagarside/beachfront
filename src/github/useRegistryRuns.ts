@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import type { RepoRef } from "../config.ts";
 import { fetchAgentRuns, type AgentRun } from "./runs.ts";
-import type { RepoRuns } from "./runsSummary.ts";
+import type { RepoRuns } from "../core/runsSummary.ts";
 
 export interface RegistryRunsResult {
   /** Repos whose runs loaded, in Registry order. */

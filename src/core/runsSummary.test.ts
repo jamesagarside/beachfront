@@ -1,5 +1,5 @@
 import { summarizeRuns, type RepoRuns } from "./runsSummary.ts";
-import type { AgentRun, RunStatus } from "./runs.ts";
+import type { AgentRun, RunStatus } from "./run.ts";
 
 function run(id: number, status: RunStatus): AgentRun {
   return {
