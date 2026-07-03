@@ -1,6 +1,5 @@
-import type { Issue } from "../github/issues.ts";
-import type { RepoRuns } from "../github/runsSummary.ts";
-import type { RepoIssues } from "../github/useRegistryIssues.ts";
+import type { Issue, RepoIssues } from "../core/issue.ts";
+import type { RepoRuns } from "../core/runsSummary.ts";
 import { defaultTriageMapping } from "../triage/mapping.ts";
 import { buildShoreSummary, tideLine } from "./shoreSummary.ts";
 

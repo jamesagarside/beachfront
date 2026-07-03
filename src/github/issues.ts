@@ -1,5 +1,6 @@
 import { Octokit } from "octokit";
 import type { RepoRef } from "../config.ts";
+import type { Issue, IssueLabel } from "../core/issue.ts";
 
 /**
  * Fetches a single configured repo's open issues, browser → GitHub API, as the
@@ -7,21 +8,12 @@ import type { RepoRef } from "../config.ts";
  * than a page of open issues is read in full, not truncated at 100. Pull
  * requests (which the issues endpoint also returns) are filtered out —
  * Beachfront aggregates issues.
+ *
+ * The {@link Issue} shape itself lives in the shared core (ADR-0010) so both
+ * surfaces stand on it; it is re-exported here for the web modules that already
+ * read it from this fetcher.
  */
-export interface IssueLabel {
-  name: string;
-  color: string;
-}
-
-export interface Issue {
-  number: number;
-  title: string;
-  url: string;
-  labels: IssueLabel[];
-  createdAt: string;
-  /** Comment count — the cheap proxy for reporter activity on `needs-info`. */
-  comments: number;
-}
+export type { Issue, IssueLabel };
 
 export class GitHubAuthError extends Error {}
 

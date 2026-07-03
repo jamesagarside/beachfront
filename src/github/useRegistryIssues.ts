@@ -1,16 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 import type { RepoRef } from "../config.ts";
+import type { RepoIssues } from "../core/issue.ts";
 import type { TriageMapping } from "../triage/mapping.ts";
 import { fetchOpenIssues, GitHubRateLimitError, type Issue } from "./issues.ts";
 import { fetchTriageMapping } from "./triageMapping.ts";
 
-/** One Registry repo, the open issues that loaded for it, and its Mapping. */
-export interface RepoIssues {
-  repo: RepoRef;
-  issues: Issue[];
-  /** The repo's triage Mapping, or null when it ships no contract (ADR-0003). */
-  mapping: TriageMapping | null;
-}
+/**
+ * One Registry repo's loaded issues and Mapping. The shape lives in the shared
+ * core (ADR-0010) so both surfaces stand on it; re-exported here for the web
+ * hooks and components that already read it from this module.
+ */
+export type { RepoIssues };
 
 export interface RegistryIssuesResult {
   /** Repos that loaded, in Registry order, each with its open issues. */

@@ -12,7 +12,7 @@
  * is a colour concern for the renderers above; this layer only produces numbers
  * and plainspoken lines (docs/brand.md).
  */
-import type { AttentionBucket, AttentionItem } from "../github/attentionQueue.ts";
+import type { AttentionBucket, AttentionItem } from "../core/attentionQueue.ts";
 import type { Estate } from "../core/estate.ts";
 import {
   buildRepoDeck,

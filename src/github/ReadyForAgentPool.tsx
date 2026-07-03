@@ -1,6 +1,6 @@
 import type { RepoRef } from "../config.ts";
 import { formatAge } from "./IssueList.tsx";
-import { buildReadyForAgentPool, type PoolItem } from "./readyForAgentPool.ts";
+import { buildReadyForAgentPool, type PoolItem } from "../core/readyForAgentPool.ts";
 import { useRegistryIssues } from "./useRegistryIssues.ts";
 
 /**

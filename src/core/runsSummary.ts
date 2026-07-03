@@ -11,7 +11,7 @@
  * crisis).
  */
 import type { RepoRef } from "../config.ts";
-import type { AgentRun } from "./runs.ts";
+import type { AgentRun } from "./run.ts";
 
 /** One Registry repo and the recent Agent runs that loaded for it. */
 export interface RepoRuns {

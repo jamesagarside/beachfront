@@ -9,6 +9,14 @@
  * Defaults are 1:1 (label == role); a repo may remap any label. We parse all
  * table rows uniformly: a row counts when its first cell is a canonical role.
  */
+/**
+ * The in-repo path of a Managed repo's triage Mapping contract. Both surfaces
+ * read the same file — the web fetcher via the Contents API, the MCP plugin via
+ * `gh api` — so the path lives here in the triage domain rather than beside
+ * either reader, keeping it off the browser Octokit module (ADR-0010).
+ */
+export const TRIAGE_LABELS_PATH = "docs/agents/triage-labels.md";
+
 export const CANONICAL_CATEGORY_ROLES = ["bug", "enhancement"] as const;
 
 export const CANONICAL_STATE_ROLES = [

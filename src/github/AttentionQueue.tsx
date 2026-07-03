@@ -1,5 +1,5 @@
 import type { RepoRef } from "../config.ts";
-import { buildAttentionQueue, type AttentionItem } from "./attentionQueue.ts";
+import { buildAttentionQueue, type AttentionItem } from "../core/attentionQueue.ts";
 import { formatAge } from "./IssueList.tsx";
 import { useRegistryIssues } from "./useRegistryIssues.ts";
 

@@ -16,8 +16,7 @@
 import type { RepoRef } from "../config.ts";
 import { classify } from "../triage/classify.ts";
 import type { TriageMapping } from "../triage/mapping.ts";
-import type { Issue } from "./issues.ts";
-import type { RepoIssues } from "./useRegistryIssues.ts";
+import type { Issue, RepoIssues } from "./issue.ts";
 
 export type AttentionBucket = "untriaged" | "needs-triage" | "needs-info";
 

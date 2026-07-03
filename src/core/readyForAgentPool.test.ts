@@ -1,7 +1,7 @@
 import { buildReadyForAgentPool } from "./readyForAgentPool.ts";
 import { defaultTriageMapping } from "../triage/mapping.ts";
-import type { Issue } from "./issues.ts";
-import type { RepoIssues } from "./useRegistryIssues.ts";
+import type { Issue } from "./issue.ts";
+import type { RepoIssues } from "./issue.ts";
 
 function issue(partial: Partial<Issue> & Pick<Issue, "number">): Issue {
   return {

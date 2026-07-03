@@ -6,10 +6,10 @@
  * aggregation and view builders, so the two surfaces can't diverge.
  */
 import type { RepoRef } from "../config.ts";
-import { fetchOpenIssues } from "../github/issues.ts";
-import { fetchAgentRuns } from "../github/runs.ts";
-import { fetchTriageMapping } from "../github/triageMapping.ts";
-import type { EstateDataSource } from "./dataSource.ts";
+import type { EstateDataSource } from "../core/dataSource.ts";
+import { fetchOpenIssues } from "./issues.ts";
+import { fetchAgentRuns } from "./runs.ts";
+import { fetchTriageMapping } from "./triageMapping.ts";
 
 export function webDataSource(
   token: string,

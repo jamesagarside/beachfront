@@ -10,8 +10,7 @@
  */
 import type { RepoRef } from "../config.ts";
 import { classify } from "../triage/classify.ts";
-import type { Issue } from "./issues.ts";
-import type { RepoIssues } from "./useRegistryIssues.ts";
+import type { Issue, RepoIssues } from "./issue.ts";
 
 /** One ready-for-agent issue, carrying the repo it came from. */
 export interface PoolItem {

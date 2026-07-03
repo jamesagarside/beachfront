@@ -1,5 +1,6 @@
 import { Octokit } from "octokit";
 import type { RepoRef } from "../config.ts";
+import { type AgentRun, normalizeRunStatus, type RunStatus } from "../core/run.ts";
 import {
   GitHubAuthError,
   GitHubRateLimitError,
@@ -12,18 +13,13 @@ import {
  * a Viewer watches per repo (CONTEXT.md "Agent run") — browser → GitHub API, as
  * the Viewer's own token (ADR-0001). Reuses Octokit and the same calm auth-error
  * handling as {@link fetchOpenIssues} so the two reads behave alike.
+ *
+ * The {@link AgentRun} shape and {@link normalizeRunStatus} rule live in the
+ * shared core (ADR-0010) so both surfaces collapse run state identically; they
+ * are re-exported here for the web modules that already read them from this
+ * fetcher.
  */
-export type RunStatus = "queued" | "running" | "succeeded" | "failed";
-
-export interface AgentRun {
-  id: number;
-  /** Workflow name, falling back to the run's display title. */
-  name: string;
-  status: RunStatus;
-  url: string;
-  branch: string | null;
-  createdAt: string;
-}
+export { type AgentRun, normalizeRunStatus, type RunStatus };
 
 export async function fetchAgentRuns(
   token: string,
@@ -62,25 +58,4 @@ export async function fetchAgentRuns(
     }
     throw err;
   }
-}
-
-/**
- * Collapses GitHub's two-field run state (status + conclusion) into the four
- * states a Viewer cares about. A completed run is succeeded only on a clean
- * success; every other conclusion (failure, cancelled, timed out) reads as
- * failed so nothing broken hides behind a green light.
- *
- * Exported so the MCP plugin's local-`gh` data source (#86) collapses run state
- * identically — GitHub's `gh run list` reports the same status/conclusion pair —
- * keeping the two surfaces from drifting on what counts as a success.
- */
-export function normalizeRunStatus(
-  status: string | null,
-  conclusion: string | null,
-): RunStatus {
-  if (status === "completed") {
-    return conclusion === "success" ? "succeeded" : "failed";
-  }
-  if (status === "in_progress") return "running";
-  return "queued";
 }
