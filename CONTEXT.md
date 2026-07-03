@@ -15,8 +15,12 @@ orchestrate agents; orchestration lives in each repo's Sandcastle.
 **Primary surface.** Beachfront is delivered first as the **Beachfront plugin** — a
 Claude plugin (MCP server) whose tools (text-driven, in any MCP host) and MCP App UI
 (interactive, in Claude Desktop) let an AI developer see and act on the estate from
-inside their Claude session. A **web companion** (static SPA) renders the same read-only
-view from anywhere. The interactive layer runs against the developer's local Claude
+inside their Claude session. A **web companion** (static SPA) renders the same view
+from anywhere, and carries the same small set of Viewer-authored writes — a
+write-capable Viewer can change an issue's triage role from its Kanban card on the
+per-repo deck, through the same shared reconcile the plugin's set-triage-role tool
+uses (#110), as their own token; read-only tokens and demo mode get a read-only board.
+The interactive layer runs against the developer's local Claude
 (model auth) and `gh` (GitHub access); Beachfront stores no credentials. See
 [ADR-0010](docs/adr/0010-mcp-plugin-first.md).
 

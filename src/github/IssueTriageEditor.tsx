@@ -10,13 +10,17 @@ import { postIssueComment, setIssueStateRole } from "./editIssue.ts";
 import type { Issue } from "./issues.ts";
 
 /**
- * In-place triage editing for one issue in the per-repo view (#17). With a
- * write-scoped token the Viewer can change the issue's canonical state role
- * (which writes the repo's mapped labels) and post a comment — both as the
- * Viewer's own token (ADR-0001/0004). With a read-only token there is nothing
- * to write, so the editor collapses to an "Edit on GitHub" deep link. A repo
- * with no triage Mapping can't offer role editing (we can't name the labels),
- * but comments still work.
+ * In-place triage editing for one issue on the per-repo deck (#17, #110). The
+ * Viewer changes the issue's canonical state role (which writes the repo's
+ * mapped labels through the shared reconcile) and can post a comment — both as
+ * the Viewer's own token (ADR-0001/0004). It is only ever rendered for a
+ * write-capable Viewer (the deck gates on the repo capability probe and hides it
+ * entirely for read-only tokens and demo mode), so there is no read-only branch
+ * here. A repo with no triage Mapping can't offer role editing (we can't name
+ * the labels), but comments still work.
+ *
+ * When a role change lands, {@link onRoleApplied} carries the issue's new label
+ * set up to the board so it can re-bucket the card without a full reload.
  */
 type Phase =
   | { kind: "idle" }
@@ -29,13 +33,13 @@ export function IssueTriageEditor({
   repo,
   issue,
   mapping,
-  canWrite,
+  onRoleApplied,
 }: {
   token: string;
   repo: RepoRef;
   issue: Issue;
   mapping: TriageMapping | null;
-  canWrite: boolean;
+  onRoleApplied?: (nextLabels: string[]) => void;
 }) {
   const current = mapping
     ? classify(
@@ -51,24 +55,6 @@ export function IssueTriageEditor({
   const [comment, setComment] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
 
-  // Read-only token: nothing to write — pivot the Viewer out to GitHub.
-  if (!canWrite) {
-    return (
-      <p className="mt-2 text-xs text-driftwood">
-        Read-only token —{" "}
-        <a
-          href={issue.url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-deep-sea underline"
-        >
-          edit on GitHub
-        </a>
-        .
-      </p>
-    );
-  }
-
   async function applyRole() {
     if (!mapping) return;
     setPhase({ kind: "saving" });
@@ -82,6 +68,7 @@ export function IssueTriageEditor({
         role,
       );
       setLabels(next);
+      onRoleApplied?.(next);
       setPhase({ kind: "saved", message: `Triage role set to ${role}.` });
     } catch (err: unknown) {
       setPhase({

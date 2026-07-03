@@ -36,25 +36,6 @@ describe("IssueTriageEditor", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.clearAllMocks());
 
-  it("shows an Edit-on-GitHub deep link for a read-only token", () => {
-    renderWithProviders(
-      <IssueTriageEditor
-        token="ro"
-        repo={REPO}
-        issue={issue}
-        mapping={mapping}
-        canWrite={false}
-      />,
-    );
-
-    const link = screen.getByRole("link", { name: /edit on github/i });
-    expect(link).toHaveAttribute("href", issue.url);
-    // No editing controls in read-only mode.
-    expect(
-      screen.queryByRole("button", { name: /set role/i }),
-    ).not.toBeInTheDocument();
-  });
-
   it("changes the triage state role via the mapped labels", async () => {
     addLabels.mockResolvedValue({});
     removeLabel.mockResolvedValue({});
@@ -65,7 +46,6 @@ describe("IssueTriageEditor", () => {
         repo={REPO}
         issue={issue}
         mapping={mapping}
-        canWrite={true}
       />,
     );
 
@@ -83,6 +63,35 @@ describe("IssueTriageEditor", () => {
     );
   });
 
+  it("hands the new label set to onRoleApplied so the board can re-bucket", async () => {
+    addLabels.mockResolvedValue({});
+    removeLabel.mockResolvedValue({});
+    const onRoleApplied = vi.fn();
+
+    renderWithProviders(
+      <IssueTriageEditor
+        token="tok"
+        repo={REPO}
+        issue={issue}
+        mapping={mapping}
+        onRoleApplied={onRoleApplied}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/triage role/i), {
+      target: { value: "ready-for-agent" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /set role/i }));
+
+    await screen.findByText(/triage role set/i);
+    expect(onRoleApplied).toHaveBeenCalledWith(
+      expect.arrayContaining(["enhancement", "ready-for-agent"]),
+    );
+    expect(onRoleApplied).toHaveBeenCalledWith(
+      expect.not.arrayContaining(["needs-triage"]),
+    );
+  });
+
   it("posts a comment from the UI", async () => {
     createComment.mockResolvedValue({
       data: { html_url: "https://github.com/acme/gadgets/issues/7#c1" },
@@ -94,7 +103,6 @@ describe("IssueTriageEditor", () => {
         repo={REPO}
         issue={issue}
         mapping={mapping}
-        canWrite={true}
       />,
     );
 
@@ -119,7 +127,6 @@ describe("IssueTriageEditor", () => {
         repo={REPO}
         issue={issue}
         mapping={mapping}
-        canWrite={true}
       />,
     );
 

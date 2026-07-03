@@ -1,11 +1,13 @@
+import { useQueryClient } from "@tanstack/react-query";
 import type { RepoRef } from "../config.ts";
 import { AgentRuns } from "../github/AgentRuns.tsx";
-import { GitHubAuthError } from "../github/issues.ts";
+import { GitHubAuthError, type Issue } from "../github/issues.ts";
 import { useAgentRuns } from "../github/useRuns.ts";
 import { useOpenIssues } from "../github/useIssues.ts";
+import { useRepoCapability } from "../github/useRepoCapability.ts";
 import { useTriageMapping } from "../github/useTriageMapping.ts";
 import { SHORELINE_HASH } from "../routing/route.ts";
-import { KanbanBoard } from "./KanbanBoard.tsx";
+import { KanbanBoard, type KanbanEditing } from "./KanbanBoard.tsx";
 import { RunMetricsPanel } from "./RunMetricsPanel.tsx";
 import { StatusCounts } from "./StatusCounts.tsx";
 
@@ -31,8 +33,33 @@ export function RepoDeck({
   const { data: issues, isPending, isError, error } = useOpenIssues(token, repo);
   const { data: mapping } = useTriageMapping(token, repo);
   const { data: runs } = useAgentRuns(token, repo);
+  const { data: canWrite } = useRepoCapability(token, repo);
+  const queryClient = useQueryClient();
 
   const slug = `${repo.owner}/${repo.repo}`;
+
+  // Editing is offered only to a signed-in Viewer whose token can write the
+  // repo (ADR-0001/0004); demo mode carries no token, so `editing` stays null
+  // and the board reads read-only. A landed role change rewrites the cached
+  // open-issues list in place so the Kanban re-buckets without a refetch.
+  const editing: KanbanEditing | null =
+    token && canWrite
+      ? {
+          token,
+          repo,
+          onRoleApplied: (issueNumber, nextLabels) => {
+            queryClient.setQueryData<Issue[]>(
+              ["issues", repo.owner, repo.repo],
+              (prev) =>
+                prev?.map((issue) =>
+                  issue.number === issueNumber
+                    ? { ...issue, labels: relabel(issue, nextLabels) }
+                    : issue,
+                ),
+            );
+          },
+        }
+      : null;
 
   return (
     <div className="flex flex-col gap-10">
@@ -83,7 +110,11 @@ export function RepoDeck({
             {issues.length === 0 ? (
               <p className="text-deep-sea/60">No open issues — all calm.</p>
             ) : (
-              <KanbanBoard issues={issues} mapping={mapping ?? null} />
+              <KanbanBoard
+                issues={issues}
+                mapping={mapping ?? null}
+                editing={editing}
+              />
             )}
           </section>
 
@@ -95,4 +126,15 @@ export function RepoDeck({
       )}
     </div>
   );
+}
+
+/**
+ * Rebuilds an issue's label objects from the flat name list a role change
+ * returns, keeping each surviving label's colour and defaulting a newly added
+ * one to none. Lets the cached issue re-classify (and the board re-bucket)
+ * without a refetch.
+ */
+function relabel(issue: Issue, nextLabels: string[]) {
+  const colorFor = new Map(issue.labels.map((l) => [l.name, l.color]));
+  return nextLabels.map((name) => ({ name, color: colorFor.get(name) ?? "" }));
 }

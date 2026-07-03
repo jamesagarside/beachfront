@@ -1,5 +1,5 @@
 import type { AgentRun } from "../github/runs.ts";
-import { formatAge } from "../github/IssueList.tsx";
+import { formatAge } from "../github/formatAge.ts";
 import { summarizeRunMetrics } from "./runMetrics.ts";
 
 /**

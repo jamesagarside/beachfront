@@ -1,7 +1,7 @@
 import type { RepoRef } from "../config.ts";
 import { GitHubAuthError } from "./issues.ts";
 import type { AgentRun, RunStatus } from "./runs.ts";
-import { formatAge } from "./IssueList.tsx";
+import { formatAge } from "./formatAge.ts";
 import { useAgentRuns } from "./useRuns.ts";
 
 /**
