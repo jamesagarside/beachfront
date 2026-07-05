@@ -148,6 +148,10 @@ jobs:
           git switch -c "$BRANCH"
           # Push with GH_TOKEN, not checkout's persisted GITHUB_TOKEN: the built-in
           # token can never push .github/workflows/* changes; the App token can.
+          # checkout stores GITHUB_TOKEN as an http.extraheader that overrides
+          # URL credentials, so drop it or the push still authenticates as the
+          # built-in token (run 28748530663 proved this).
+          git config --unset-all "http.https://github.com/.extraheader" || true
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
           # Worked issues, from the agent's `Closes #N` commit lines.
           ISSUES="$(git log origin/main..HEAD --format=%B | grep -oiE 'closes +#[0-9]+' | grep -oE '[0-9]+' | sort -u)"
