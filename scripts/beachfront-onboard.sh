@@ -263,10 +263,16 @@ npx -y @ai-hero/sandcastle@latest init \
 # Beachfront overlay: our prompt + run config + the selected workflows.
 cp "$SRC_ROOT/.sandcastle/prompt.md" .sandcastle/prompt.md
 cp "$SRC_ROOT/.sandcastle/main.mts"  .sandcastle/main.mts
+# On-demand Skill run (ADR-0004): its runner + prompt, invoked by beachfront-skill.yml.
+cp "$SRC_ROOT/.sandcastle/skill.mts"       .sandcastle/skill.mts
+cp "$SRC_ROOT/.sandcastle/skill-prompt.md" .sandcastle/skill-prompt.md
 mkdir -p .github/workflows
 cp "$SRC_ROOT/.github/workflows/sandcastle.yml" .github/workflows/
-INSTALLED="sandcastle.yml"
-ADD_PATHS=(.sandcastle .github/workflows/sandcastle.yml package.json docs/agents)
+# The on-demand Skill dispatch workflow ships with every Managed repo (ADR-0004),
+# alongside the standing autonomous loop (sandcastle.yml, ADR-0006).
+cp "$SRC_ROOT/.github/workflows/beachfront-skill.yml" .github/workflows/
+INSTALLED="sandcastle.yml, beachfront-skill.yml"
+ADD_PATHS=(.sandcastle .github/workflows/sandcastle.yml .github/workflows/beachfront-skill.yml package.json docs/agents)
 
 # Stamp which vintage of the Beachfront harness this repo received, so `beachfront-update`
 # (and Beachfront itself) can tell what a repo is running and whether it's behind.
