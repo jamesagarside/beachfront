@@ -144,10 +144,12 @@ workflow set and how they fit together.
 
 ## 7. Keeping the repo's harness current
 
-Onboarding copies a **snapshot** of the loop's workflows (`sandcastle.yml`, and whichever
-of `automerge.yml` / `auto-review.yml` / `auto-update.yml` you chose) plus the run config
-into the target repo. That snapshot doesn't self-update — so when Beachfront improves the
-harness, pull the changes in explicitly:
+Onboarding installs the loop as a thin **pinned caller** (`sandcastle.yml`) over the Tool
+repo's reusable body, plus a **snapshot** of whichever gate workflows (`automerge.yml` /
+`auto-review.yml` / `auto-update.yml`) you chose and the run config. The caller pins an
+immutable Tool-repo commit (ADR-0013), so it doesn't self-update — when Beachfront improves
+the harness, pull the changes in explicitly (this bumps the caller's pin and refreshes the
+snapshotted files):
 
 ```sh
 scripts/beachfront-update.sh owner/repo

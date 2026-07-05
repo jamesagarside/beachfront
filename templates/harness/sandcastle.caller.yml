@@ -1,0 +1,44 @@
+name: Sandcastle (autonomous agent)
+
+# Thin caller for the autonomous Sandcastle loop (ADR-0013) — the file a Managed
+# repo carries at `.github/workflows/sandcastle.yml`. All the logic lives once in
+# the Tool repo's reusable body; this file only carries the `on:` triggers,
+# `permissions`, `concurrency`, and a pinned `uses:` pointer at that body.
+#
+# GitHub Actions only runs workflows physically present in a repo, and a reusable
+# workflow only runs on `workflow_call` — so this caller must exist and must hold
+# the event triggers. `secrets: inherit` passes the repo's Claude + Beachfront App
+# secrets through to the body.
+#
+# Required repo Secret:   CLAUDE_CODE_OAUTH_TOKEN
+# Optional repo Secrets:  BEACHFRONT_APP_ID, BEACHFRONT_APP_PRIVATE_KEY
+#   (the App-token PR-opener, so opened PRs trigger CI — ADR-0007)
+#
+# PIN — never `@main`. The `@vX.Y.Z` below MUST be an immutable released ref of the
+# Tool repo (a tag or full SHA). This is the harness version this repo runs
+# (ADR-0013): adopting a new harness is a deliberate one-line pin bump, opened as a
+# gated, CI'd, reviewable PR (the App-driven auto-bump — #127/#129), never a silent
+# `@main` follow. Replace `v0.1.0` with the release you are onboarding at.
+
+on:
+  workflow_dispatch: {}
+  issues:
+    types: [opened, labeled]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 */6 * * *"
+
+concurrency:
+  group: sandcastle
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  loop:
+    uses: jamesagarside/beachfront/.github/workflows/sandcastle-loop.yml@v0.1.0
+    secrets: inherit

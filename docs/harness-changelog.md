@@ -15,6 +15,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). New
 
 ---
 
+## Unreleased
+
+Maintainers: key this to the merge SHA at release (`git rev-parse --short HEAD`).
+
+### Changed
+
+- **Loop delivery — pinned caller over a central reusable body (ADR-0013).** The loop
+  is no longer a copied body. Its logic now lives once in the Tool repo's reusable
+  `workflow_call` workflow (`.github/workflows/sandcastle-loop.yml`); a Managed repo
+  carries only a thin `.github/workflows/sandcastle.yml` **caller** that pins that body
+  to an immutable Tool-repo commit and passes its triggers + `secrets: inherit` through.
+  Onboarding and `beachfront-update.sh` now render this pinned caller (pin SHA = the
+  version stamp) instead of copying the body. **Behaviour is unchanged** (ADR-0006 loop,
+  ADR-0007 App-token PR-opener minting inside the run, ADR-0011 clean host tree); only
+  delivery changed. Adopting a newer loop body is now a pin bump, not a file re-copy.
+  The optional gate workflows (`automerge.yml` / `auto-review.yml` / `auto-update.yml`)
+  are still copied verbatim — they are ported in a later slice.
+
+---
+
 ## `7303042` — 2026-07-02
 
 The first tracked harness vintage. Everything below is what a repo onboarded (or updated)
