@@ -146,7 +146,9 @@ jobs:
           fi
           BRANCH="sandcastle/auto-${GITHUB_RUN_ID}"
           git switch -c "$BRANCH"
-          git push origin "$BRANCH"
+          # Push with GH_TOKEN, not checkout's persisted GITHUB_TOKEN: the built-in
+          # token can never push .github/workflows/* changes; the App token can.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
           # Worked issues, from the agent's `Closes #N` commit lines.
           ISSUES="$(git log origin/main..HEAD --format=%B | grep -oiE 'closes +#[0-9]+' | grep -oE '[0-9]+' | sort -u)"
           # Put `Closes #N` in the PR BODY so the issue closes on merge under ANY merge
