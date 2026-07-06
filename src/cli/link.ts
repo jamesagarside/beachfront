@@ -13,6 +13,8 @@
  * the real Node implementations.
  */
 
+import { initSandcastle } from "./init.ts";
+
 /** A user-facing failure: a bad argument, a duplicate, or an inaccessible repo. */
 export class LinkError extends Error {
   constructor(message: string) {
@@ -170,12 +172,14 @@ export function linkRepo(repoArg: string, deps: LinkDeps): LinkResult {
 /** Help text for the CLI. */
 export function usage(): string {
   return [
-    "beachfront — link a repo into this Instance's Registry",
+    "beachfront — onboard and link Sandcastle repos into this Instance",
     "",
     "Usage:",
+    "  beachfront init                  Scaffold the Sandcastle loop into this repo",
     "  beachfront link <owner>/<repo>   Add the Registry file and open a PR via gh",
     "  beachfront --help                Show this help",
     "",
+    "init scaffolds `.sandcastle/` via `sandcastle init` (ADR-0006); it is safe to re-run.",
     "Linking opens a PR; review and merge it to start aggregating the repo (ADR-0002).",
     "You need gh access to both <owner>/<repo> and this Instance repo.",
   ].join("\n");
@@ -186,6 +190,12 @@ export function runCli(argv: string[], deps: LinkDeps): string {
   const [command, ...rest] = argv;
   if (!command || command === "--help" || command === "-h" || command === "help") {
     return usage();
+  }
+  if (command === "init") {
+    const result = initSandcastle(deps);
+    return result.scaffolded
+      ? `✓ Scaffolded the Sandcastle loop into ${result.path} — review it, then run \`beachfront link\`.`
+      : `✓ ${result.path} already present — nothing to do.`;
   }
   if (command === "link") {
     const repoArg = rest.find((a) => !a.startsWith("-"));

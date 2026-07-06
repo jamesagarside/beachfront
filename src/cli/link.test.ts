@@ -220,6 +220,11 @@ describe("runCli", () => {
     expect(runCli(["--help"], deps)).toContain("beachfront link");
   });
 
+  it("scaffolds via the init subcommand, reporting an idempotent no-op when present", () => {
+    const { deps } = makeDeps({ existing: [".sandcastle/main.mts"] });
+    expect(runCli(["init"], deps)).toMatch(/already present/);
+  });
+
   it("links a repo via the link subcommand", () => {
     const { deps, files } = makeDeps();
     const out = runCli(["link", "jamesagarside/beachfront"], deps);
