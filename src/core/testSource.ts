@@ -14,6 +14,8 @@ export interface RepoFixture {
   issues?: Issue[];
   mapping?: TriageMapping | null;
   runs?: AgentRun[];
+  /** The repo's installed harness stamp (#115), or null/undefined for none. */
+  harnessVersion?: string | null;
   /** When true, the source rejects this repo's issues read (inaccessible). */
   inaccessible?: boolean;
 }
@@ -49,7 +51,10 @@ function find(fixtures: RepoFixture[], repo: RepoRef): RepoFixture | undefined {
   );
 }
 
-export function mockDataSource(fixtures: RepoFixture[]): EstateDataSource {
+export function mockDataSource(
+  fixtures: RepoFixture[],
+  currentHarnessVersion: string | null = null,
+): EstateDataSource {
   return {
     listRepos: () => Promise.resolve(fixtures.map((f) => f.repo)),
     fetchOpenIssues: (repo) => {
@@ -62,5 +67,8 @@ export function mockDataSource(fixtures: RepoFixture[]): EstateDataSource {
     fetchTriageMapping: (repo) =>
       Promise.resolve(find(fixtures, repo)?.mapping ?? null),
     fetchAgentRuns: (repo) => Promise.resolve(find(fixtures, repo)?.runs ?? []),
+    fetchHarnessVersion: (repo) =>
+      Promise.resolve(find(fixtures, repo)?.harnessVersion ?? null),
+    currentHarnessVersion: () => Promise.resolve(currentHarnessVersion),
   };
 }

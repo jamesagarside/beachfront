@@ -63,7 +63,14 @@ describe("buildShoreline", () => {
     ]);
 
     expect(shoreline.repos).toEqual([
-      { repo: ALPHA, openCount: 2, attentionCount: 1, runningCount: 1 },
+      {
+        repo: ALPHA,
+        openCount: 2,
+        attentionCount: 1,
+        runningCount: 1,
+        // No stamp and no current version here → drift unknown.
+        drift: { status: "unknown", installed: null, current: null },
+      },
     ]);
   });
 
@@ -85,6 +92,31 @@ describe("buildShoreline", () => {
       1,
     ]);
     expect(shoreline.readyForAgent.map((i) => i.issue.number)).toEqual([2]);
+  });
+
+  it("flags per-repo harness drift against the current Tool-repo version", async () => {
+    const shoreline = buildShoreline(
+      await aggregateEstate(
+        mockDataSource(
+          [
+            { repo: ALPHA, issues: [], harnessVersion: "old1234" },
+            { repo: BETA, issues: [], harnessVersion: "cur5678" },
+            { repo: { owner: "gamma", repo: "three" }, issues: [] },
+          ],
+          "cur5678",
+        ),
+      ),
+    );
+
+    const [alpha, beta, gamma] = shoreline.repos;
+    // ALPHA lags the Tool repo → behind, pointed at the update command.
+    expect(alpha.drift.status).toBe("behind");
+    expect(alpha.drift.hint).toBe("scripts/beachfront-update.sh alpha/one");
+    // BETA matches → current.
+    expect(beta.drift.status).toBe("current");
+    // GAMMA ships no stamp (older onboarded repo) → unknown, handled calmly.
+    expect(gamma.drift.status).toBe("unknown");
+    expect(gamma.drift.installed).toBeNull();
   });
 
   it("carries skipped repos through for a calm note", async () => {

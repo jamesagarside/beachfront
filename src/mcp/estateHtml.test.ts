@@ -8,8 +8,15 @@ import { renderEstateHtml } from "./estateHtml.ts";
 const REPO_A = { owner: "octo", repo: "alpha" };
 const REPO_B = { owner: "octo", repo: "beta" };
 
-async function html(fixtures: Parameters<typeof mockDataSource>[0]) {
-  return renderEstateHtml(buildEstateView(await aggregateEstate(mockDataSource(fixtures))));
+async function html(
+  fixtures: Parameters<typeof mockDataSource>[0],
+  currentHarnessVersion: string | null = null,
+) {
+  return renderEstateHtml(
+    buildEstateView(
+      await aggregateEstate(mockDataSource(fixtures, currentHarnessVersion)),
+    ),
+  );
 }
 
 describe("renderEstateHtml", () => {
@@ -133,5 +140,34 @@ describe("renderEstateHtml", () => {
   it("offers a calm empty state when no repos are linked", async () => {
     const out = await html([]);
     expect(out).toContain("No repos linked yet");
+  });
+
+  it("renders a per-repo harness-drift chip pointing behind repos at the fix", async () => {
+    const out = await html(
+      [
+        { repo: REPO_A, issues: [], harnessVersion: "old1234" }, // behind
+        { repo: REPO_B, issues: [], harnessVersion: "cur5678" }, // current
+      ],
+      "cur5678",
+    );
+    expect(out).toContain("harness behind");
+    expect(out).toContain("harness current");
+    // The behind chip carries the update command so it points at the fix.
+    expect(out).toContain("scripts/beachfront-update.sh octo/alpha");
+  });
+
+  it("shows an unknown-harness chip for an older repo with no stamp", async () => {
+    const out = await html([{ repo: REPO_A, issues: [] }], "cur5678");
+    expect(out).toContain("harness ?");
+  });
+
+  it("keeps coral reserved for the Attention queue, not harness drift", async () => {
+    const out = await html(
+      [{ repo: REPO_A, issues: [], harnessVersion: "old1234" }],
+      "cur5678",
+    );
+    // The behind chip must not borrow the attention-reserved coral.
+    expect(out).toContain('class="chip harness behind"');
+    expect(out).not.toContain('class="chip harness behind" style');
   });
 });

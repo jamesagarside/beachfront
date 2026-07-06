@@ -22,6 +22,7 @@ import {
 } from "./readyForAgentPool.ts";
 import type { AgentRun } from "./run.ts";
 import type { Estate, RepoEstate } from "./estate.ts";
+import { harnessDrift, type HarnessDrift } from "./harnessDrift.ts";
 
 /** One repo's compact health summary in the shore grid. */
 export interface RepoHealth {
@@ -31,6 +32,8 @@ export interface RepoHealth {
   attentionCount: number;
   /** Agent runs currently running for this repo. */
   runningCount: number;
+  /** How this repo's installed harness compares to the Tool repo (#115). */
+  drift: HarnessDrift;
 }
 
 /** The calm one-glance totals across the whole estate. */
@@ -62,18 +65,22 @@ function attentionCount(repo: RepoEstate): number {
   );
 }
 
-function repoHealth(repo: RepoEstate): RepoHealth {
+function repoHealth(repo: RepoEstate, current: string | null): RepoHealth {
+  const slug = `${repo.repo.owner}/${repo.repo.repo}`;
   return {
     repo: repo.repo,
     openCount: repo.issues.length,
     attentionCount: attentionCount(repo),
     runningCount: runningCount(repo.runs),
+    drift: harnessDrift(repo.harnessVersion, current, slug),
   };
 }
 
 /** Builds the Shoreline view-model from an aggregated estate. */
 export function buildShoreline(estate: Estate): Shoreline {
-  const repos = estate.repos.map(repoHealth);
+  const repos = estate.repos.map((repo) =>
+    repoHealth(repo, estate.currentHarnessVersion),
+  );
   const tideLine: TideLine = {
     repoCount: repos.length,
     openCount: repos.reduce((sum, r) => sum + r.openCount, 0),

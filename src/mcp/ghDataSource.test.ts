@@ -153,4 +153,50 @@ describe("ghDataSource", () => {
     const source = ghDataSource(run, [REPO]);
     expect(await source.fetchTriageMapping(REPO)).toBeNull();
   });
+
+  it("reads and decodes the repo's harness stamp from `gh api` contents", async () => {
+    const calls: string[][] = [];
+    const run: RunCommand = (command, args) => {
+      calls.push([command, ...args]);
+      return btoa("abc1234\n"); // the stamp file, base64 as GitHub returns it
+    };
+    const source = ghDataSource(run, [REPO]);
+
+    expect(await source.fetchHarnessVersion!(REPO)).toBe("abc1234");
+    // Scopes the read to the repo's .sandcastle/.beachfront-version path.
+    expect(calls[0].join(" ")).toContain(
+      "repos/octo/widgets/contents/.sandcastle/.beachfront-version",
+    );
+  });
+
+  it("degrades the harness stamp to null when the repo ships none (404)", async () => {
+    const run: RunCommand = () => {
+      throw new Error("404");
+    };
+    const source = ghDataSource(run, [REPO]);
+    expect(await source.fetchHarnessVersion!(REPO)).toBeNull();
+  });
+
+  it("degrades a blank harness stamp to null", async () => {
+    const run: RunCommand = () => btoa("   \n");
+    const source = ghDataSource(run, [REPO]);
+    expect(await source.fetchHarnessVersion!(REPO)).toBeNull();
+  });
+
+  it("resolves the current harness version from the local git HEAD", async () => {
+    const run: RunCommand = (command, args) => {
+      if (command === "git" && args[0] === "rev-parse") return "def5678\n";
+      throw new Error(`unexpected ${command}`);
+    };
+    const source = ghDataSource(run, [REPO]);
+    expect(await source.currentHarnessVersion!()).toBe("def5678");
+  });
+
+  it("degrades the current harness version to null when git fails", async () => {
+    const run: RunCommand = () => {
+      throw new Error("not a git repo");
+    };
+    const source = ghDataSource(run, [REPO]);
+    expect(await source.currentHarnessVersion!()).toBeNull();
+  });
 });

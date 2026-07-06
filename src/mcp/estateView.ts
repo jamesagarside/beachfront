@@ -14,6 +14,7 @@
  */
 import type { AttentionBucket, AttentionItem } from "../core/attentionQueue.ts";
 import type { Estate } from "../core/estate.ts";
+import type { HarnessDrift } from "../core/harnessDrift.ts";
 import {
   buildRepoDeck,
   DECK_COLUMN_ORDER,
@@ -49,6 +50,8 @@ export interface EstateRepoView {
   runningCount: number;
   /** Per-canonical-role issue counts, in board order, zero buckets omitted. */
   roles: RepoRoleCount[];
+  /** How the repo's installed harness compares to the Tool repo (#115). */
+  harness: HarnessDrift;
 }
 
 /** The whole estate as a serialisable, render-agnostic shape. */
@@ -99,6 +102,7 @@ export function buildEstateView(estate: Estate): EstateView {
       attentionCount: shoreline.repos[i].attentionCount,
       runningCount: deck.runs.running,
       roles,
+      harness: shoreline.repos[i].drift,
     };
   });
 
@@ -119,6 +123,26 @@ function count(n: number, noun: string): string {
 function rolesLine(roles: RepoRoleCount[]): string {
   if (roles.length === 0) return "no triage labels yet";
   return roles.map((r) => `${r.count} ${r.role}`).join(" · ");
+}
+
+/**
+ * A repo's harness-drift line (#115). `current` stays silent — calm is the
+ * default — while `behind` points at the one-command fix and `unknown` (an
+ * older repo with no stamp, or a surface that can't resolve its own version)
+ * says so plainly rather than implying it's up to date.
+ */
+function harnessLine(harness: HarnessDrift): string | null {
+  switch (harness.status) {
+    case "behind":
+      return (
+        `  harness behind (${harness.installed} → ${harness.current}) — ` +
+        `run \`${harness.hint}\``
+      );
+    case "unknown":
+      return "  harness version unknown";
+    case "current":
+      return null;
+  }
 }
 
 /**
@@ -148,6 +172,8 @@ export function renderEstateText(view: EstateView): string {
         `${repo.attentionCount} need you · ${repo.runningCount} running`,
     );
     lines.push(`  ${rolesLine(repo.roles)}`);
+    const harness = harnessLine(repo.harness);
+    if (harness) lines.push(harness);
   }
 
   if (view.skipped.length > 0) {

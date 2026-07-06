@@ -23,6 +23,12 @@ export interface RepoEstate {
   /** The repo's triage Mapping, or null when it ships no contract (#6). */
   mapping: TriageMapping | null;
   runs: AgentRun[];
+  /**
+   * The harness version stamped in the repo (#115), or null when it ships no
+   * stamp or the source can't read it — compared against the estate's
+   * {@link Estate.currentHarnessVersion} to compute drift.
+   */
+  harnessVersion: string | null;
 }
 
 export interface Estate {
@@ -30,6 +36,11 @@ export interface Estate {
   repos: RepoEstate[];
   /** Repos whose issues couldn't be read — inaccessible — and were skipped. */
   skipped: RepoRef[];
+  /**
+   * The Tool repo's current harness version this surface runs against (#115),
+   * or null when it can't be resolved — every repo's drift then reads `unknown`.
+   */
+  currentHarnessVersion: string | null;
 }
 
 type RepoResult =
@@ -47,14 +58,22 @@ async function aggregateRepo(
     return { kind: "skipped", repo };
   }
 
-  // Mapping and runs are best-effort: a failure leaves the repo's issues
-  // visible, just with reduced fidelity rather than dropping the whole repo.
-  const [mapping, runs] = await Promise.all([
+  // Mapping, runs, and the harness stamp are best-effort: a failure leaves the
+  // repo's issues visible, just with reduced fidelity rather than dropping the
+  // whole repo. A source that doesn't read the harness stamp leaves it null, so
+  // drift degrades to `unknown` (ADR-0003).
+  const [mapping, runs, harnessVersion] = await Promise.all([
     source.fetchTriageMapping(repo).catch(() => null),
     source.fetchAgentRuns(repo).catch((): AgentRun[] => []),
+    (source.fetchHarnessVersion?.(repo) ?? Promise.resolve(null)).catch(
+      () => null,
+    ),
   ]);
 
-  return { kind: "loaded", estate: { repo, issues, mapping, runs } };
+  return {
+    kind: "loaded",
+    estate: { repo, issues, mapping, runs, harnessVersion },
+  };
 }
 
 /**
@@ -65,9 +84,12 @@ export async function aggregateEstate(
   source: EstateDataSource,
 ): Promise<Estate> {
   const repos = await source.listRepos();
-  const results = await Promise.all(
-    repos.map((repo) => aggregateRepo(source, repo)),
-  );
+  const [results, currentHarnessVersion] = await Promise.all([
+    Promise.all(repos.map((repo) => aggregateRepo(source, repo))),
+    (source.currentHarnessVersion?.() ?? Promise.resolve(null)).catch(
+      () => null,
+    ),
+  ]);
 
   const loaded: RepoEstate[] = [];
   const skipped: RepoRef[] = [];
@@ -76,5 +98,5 @@ export async function aggregateEstate(
     else skipped.push(result.repo);
   }
 
-  return { repos: loaded, skipped };
+  return { repos: loaded, skipped, currentHarnessVersion };
 }

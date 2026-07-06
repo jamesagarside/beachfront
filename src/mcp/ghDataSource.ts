@@ -13,6 +13,7 @@
  */
 import type { RepoRef } from "../config.ts";
 import type { EstateDataSource } from "../core/dataSource.ts";
+import { HARNESS_VERSION_PATH } from "../core/harnessDrift.ts";
 import type { Issue } from "../core/issue.ts";
 import { type AgentRun, normalizeRunStatus } from "../core/run.ts";
 import { parseTriageLabels, TRIAGE_LABELS_PATH } from "../triage/mapping.ts";
@@ -137,5 +138,36 @@ export function ghDataSource(
           "databaseId,name,status,conclusion,url,headBranch,createdAt",
         ]),
       ),
+
+    // The harness stamp onboarding writes (#118). A repo onboarded before the
+    // stamp existed returns a 404 from `gh api`; degrade to null so drift reads
+    // `unknown` rather than failing the repo (#115, ADR-0003).
+    fetchHarnessVersion: async (repo) => {
+      let content: string;
+      try {
+        content = run("gh", [
+          "api",
+          `repos/${repo.owner}/${repo.repo}/contents/${HARNESS_VERSION_PATH}`,
+          "--jq",
+          ".content",
+        ]);
+      } catch {
+        return null;
+      }
+      const version = decodeBase64(content).trim();
+      return version === "" ? null : version;
+    },
+
+    // This surface runs inside the Instance repo (which tracks the Tool repo),
+    // so the current harness version is the local checkout's short SHA — the
+    // same value `beachfront-update.sh` stamps into a Managed repo.
+    currentHarnessVersion: async () => {
+      try {
+        const sha = run("git", ["rev-parse", "--short", "HEAD"]).trim();
+        return sha === "" ? null : sha;
+      } catch {
+        return null;
+      }
+    },
   };
 }

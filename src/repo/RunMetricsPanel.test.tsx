@@ -25,6 +25,7 @@ function summaryFor(runs: AgentRun[]): RunSummary {
     issues: [],
     mapping: null,
     runs,
+    harnessVersion: null,
   }).runs;
 }
 
