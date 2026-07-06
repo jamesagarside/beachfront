@@ -9,7 +9,7 @@ PRs. Agents editing the template must treat the set as a unit.
 | `sandcastle.yml` | Runs the agent loop; opens a `sandcastle/auto-*` PR per run (App-token identity, ADR-0007). |
 | `ci.yml` | Required status checks (`typecheck`/`test`/`build`) on every PR. |
 | `automerge.yml` | Mechanical auto-merge for Markdown-only PRs (ADR-0007). |
-| `auto-review.yml` | Independent review-agent gate; enables auto-merge on a PASS, blocks security/governance paths (ADR-0012). |
+| `auto-review.yml` | Independent review-agent gate: a denylist keeps governance/security/CI/deploy paths human-only, and a strict structured-JSON `PASS` (parsed by `src/loop/reviewVerdict.ts`, fail-closed) auto-merges elsewhere. Every human-gate — denylist hit or non-PASS — labels `needs-human`, assigns James, and comments the reason (ADR-0012). |
 | `auto-update.yml` | Keeps behind auto-merge PRs current so they can actually merge (see below). |
 
 ## Requirement: PRs must be up to date to merge
