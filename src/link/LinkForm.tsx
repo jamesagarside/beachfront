@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { configuredRepo, type RepoRef } from "../config.ts";
+import { instanceRepo, type RepoRef } from "../config.ts";
 import type { RegistryRepo } from "../registry/registry.ts";
 import { openLinkPr } from "./openLink.ts";
 import { validateLink } from "./validateLink.ts";
@@ -24,7 +24,7 @@ export function LinkForm({
   token,
   repos,
   linkedBy,
-  instance = configuredRepo(),
+  instance = instanceRepo(),
 }: {
   token: string;
   repos: RegistryRepo[];

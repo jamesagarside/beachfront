@@ -1,4 +1,15 @@
-import { parseRepoRef } from "./config.ts";
+import { instanceRepo, parseRepoRef } from "./config.ts";
+
+describe("instanceRepo", () => {
+  it("falls back to the Tool-repo dev default when the env var is unset", () => {
+    // No VITE_BEACHFRONT_INSTANCE_REPO in the test env, so the dev-only default
+    // stands in. A deployed Instance sets it to its own repo in the Pages build.
+    expect(instanceRepo()).toEqual({
+      owner: "jamesagarside",
+      repo: "beachfront",
+    });
+  });
+});
 
 describe("parseRepoRef", () => {
   it("splits an owner/repo slug", () => {
