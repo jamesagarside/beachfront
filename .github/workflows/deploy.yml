@@ -33,7 +33,7 @@ jobs:
       # GITHUB_REPOSITORY inside vite.config.ts.)
       - run: npm run build
         env:
-          VITE_BEACHFRONT_REPO: ${{ github.repository }}
+          VITE_BEACHFRONT_INSTANCE_REPO: ${{ github.repository }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
