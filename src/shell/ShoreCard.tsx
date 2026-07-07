@@ -1,5 +1,5 @@
 import { repoHash } from "../routing/route.ts";
-import type { RepoHealth } from "./shoreSummary.ts";
+import type { RepoHealth } from "../core/shoreline.ts";
 
 /**
  * One Managed repo's at-a-glance health on the Shoreline home grid (ADR-0009,
@@ -15,14 +15,14 @@ import type { RepoHealth } from "./shoreSummary.ts";
  * human, no agents running) reads quiet driftwood — never loud.
  */
 export function ShoreCard({ health }: { health: RepoHealth }) {
-  const { repo, openIssues, attention, running } = health;
+  const { repo, openCount, attentionCount, runningCount } = health;
 
   // The card's top seam is its horizon line; it warms to coral only when the
   // repo needs a human, so a scan of the shore reads by colour alone.
   const seam =
-    attention > 0
+    attentionCount > 0
       ? "border-t-coral"
-      : running > 0
+      : runningCount > 0
         ? "border-t-tide-teal"
         : "border-t-deep-sea/15";
 
@@ -38,23 +38,31 @@ export function ShoreCard({ health }: { health: RepoHealth }) {
 
       <span className="mt-2.5 flex flex-wrap items-baseline gap-x-2 text-xs">
         <span className="text-deep-sea/70">
-          {openIssues} open
+          {openCount} open
         </span>
 
-        {attention > 0 && (
+        {attentionCount > 0 && (
           <>
             <span aria-hidden="true" className="text-driftwood">
               ·
             </span>
-            <span className="font-medium text-coral">{attention} need you</span>
+            <span className="font-medium text-coral">
+              {attentionCount} need you
+            </span>
           </>
         )}
 
         <span aria-hidden="true" className="text-driftwood">
           ·
         </span>
-        <span className={running > 0 ? "font-medium text-tide-teal" : "text-driftwood"}>
-          {running} {running === 1 ? "agent" : "agents"} running
+        <span
+          className={
+            runningCount > 0
+              ? "font-medium text-tide-teal"
+              : "text-driftwood"
+          }
+        >
+          {runningCount} {runningCount === 1 ? "agent" : "agents"} running
         </span>
       </span>
     </a>

@@ -1,4 +1,5 @@
 import { aggregateEstate } from "../core/estate.ts";
+import { buildShoreline } from "../core/shoreline.ts";
 import { makeIssue, makeRun, mockDataSource } from "../core/testSource.ts";
 import { defaultTriageMapping } from "../triage/mapping.ts";
 import { buildEstateView, renderEstateText } from "./estateView.ts";
@@ -137,5 +138,57 @@ describe("renderEstateText", () => {
     );
     expect(text.toLowerCase()).toContain("skipped");
     expect(text).toContain("octo/alpha");
+  });
+});
+
+/**
+ * The MCP estate view and the web Shoreline both derive from the shared-core
+ * {@link buildShoreline} (#108, ADR-0010) — the web SPA reaches it through
+ * `useShoreline`, the plugin through `buildEstateView`. This pins the invariant
+ * at the view-model level: for one estate, the two surfaces must report the same
+ * tide line and the same per-repo open / attention / running counts, so they
+ * can never drift.
+ */
+describe("estate view ↔ web Shoreline parity", () => {
+  it("reports identical numbers for identical data", async () => {
+    const fixtures = [
+      {
+        repo: REPO_A,
+        mapping: defaultTriageMapping(),
+        issues: [
+          makeIssue({ number: 1, labels: [{ name: "needs-triage", color: "" }] }),
+          makeIssue({ number: 2, labels: [{ name: "ready-for-agent", color: "" }] }),
+          makeIssue({ number: 3, labels: [{ name: "needs-info", color: "" }] }),
+        ],
+        runs: [
+          makeRun({ id: 10, status: "running" }),
+          makeRun({ id: 11, status: "queued" }),
+          makeRun({ id: 12, status: "succeeded" }),
+        ],
+      },
+      {
+        repo: REPO_B,
+        mapping: defaultTriageMapping(),
+        issues: [makeIssue({ number: 4, labels: [{ name: "ready-for-agent", color: "" }] })],
+        runs: [makeRun({ id: 20, status: "running" })],
+      },
+    ];
+
+    const estate = await aggregateEstate(mockDataSource(fixtures));
+    const estateView = buildEstateView(estate);
+    const shoreline = buildShoreline(estate);
+
+    // The tide line — the one-glance totals — must match exactly.
+    expect(estateView.tideLine).toEqual(shoreline.tideLine);
+
+    // And every repo's open / attention / running figures.
+    estateView.repos.forEach((repoView, i) => {
+      const health = shoreline.repos[i];
+      expect(repoView.owner).toBe(health.repo.owner);
+      expect(repoView.repo).toBe(health.repo.repo);
+      expect(repoView.openCount).toBe(health.openCount);
+      expect(repoView.attentionCount).toBe(health.attentionCount);
+      expect(repoView.runningCount).toBe(health.runningCount);
+    });
   });
 });

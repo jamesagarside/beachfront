@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { ShoreCard } from "./ShoreCard.tsx";
-import type { RepoHealth } from "./shoreSummary.ts";
+import type { RepoHealth } from "../core/shoreline.ts";
 
 /**
  * ShoreCard is a pure presentational link — no providers needed. These tests
@@ -12,9 +12,9 @@ import type { RepoHealth } from "./shoreSummary.ts";
 function health(over: Partial<RepoHealth> = {}): RepoHealth {
   return {
     repo: { owner: "alpha", repo: "one" },
-    openIssues: 3,
-    attention: 1,
-    running: 2,
+    openCount: 3,
+    attentionCount: 1,
+    runningCount: 2,
     ...over,
   };
 }
@@ -35,31 +35,31 @@ describe("ShoreCard", () => {
   });
 
   it("shows the open-issue count", () => {
-    render(<ShoreCard health={health({ openIssues: 7 })} />);
+    render(<ShoreCard health={health({ openCount: 7 })} />);
     expect(screen.getByText("7 open")).toBeInTheDocument();
   });
 
   it("shows the coral 'needs you' figure when attention > 0", () => {
-    render(<ShoreCard health={health({ attention: 4 })} />);
+    render(<ShoreCard health={health({ attentionCount: 4 })} />);
     const needs = screen.getByText("4 need you");
     expect(needs).toBeInTheDocument();
     expect(needs.className).toContain("text-coral");
   });
 
   it("omits the 'needs you' figure entirely when attention is 0", () => {
-    render(<ShoreCard health={health({ attention: 0 })} />);
+    render(<ShoreCard health={health({ attentionCount: 0 })} />);
     expect(screen.queryByText(/need you/)).not.toBeInTheDocument();
   });
 
   it("shows running agents in tide-teal when running > 0", () => {
-    render(<ShoreCard health={health({ running: 2 })} />);
+    render(<ShoreCard health={health({ runningCount: 2 })} />);
     const agents = screen.getByText("2 agents running");
     expect(agents).toBeInTheDocument();
     expect(agents.className).toContain("text-tide-teal");
   });
 
   it("reads idle driftwood for running agents when none are in flight", () => {
-    render(<ShoreCard health={health({ running: 0 })} />);
+    render(<ShoreCard health={health({ runningCount: 0 })} />);
     const agents = screen.getByText("0 agents running");
     expect(agents.className).toContain("text-driftwood");
   });
