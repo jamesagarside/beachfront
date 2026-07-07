@@ -1,0 +1,50 @@
+name: Bake demo snapshot
+
+# Demo mode (#26, ADR-0001) ships a baked snapshot of the Instance's *public*
+# Registry repos so the token-less public site has real issues/runs/triage to
+# render. This scheduled job regenerates that snapshot with a read-only PAT and
+# commits it back. ADR-0001 is absolute — only public repos are baked; the bake
+# script fails closed on any repo whose visibility it can't confirm public.
+
+on:
+  schedule:
+    # Every 6 hours; keeps the public demo reasonably fresh without churn.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+# Only the commit-back needs write; the GitHub reads use the read-only PAT below.
+permissions:
+  contents: write
+
+# One bake at a time; a queued run supersedes an in-flight one.
+concurrency:
+  group: demo-bake
+  cancel-in-progress: true
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bake public-repo snapshot
+        run: npm run bake
+        env:
+          # A read-only PAT (Actions secret). Never a token that can read private
+          # repos — the snapshot is served world-readable from Pages (ADR-0001).
+          BEACHFRONT_READ_TOKEN: ${{ secrets.BEACHFRONT_READ_TOKEN }}
+      - name: Commit the refreshed snapshot
+        run: |
+          if git diff --quiet -- src/demo/demoData.json; then
+            echo "No snapshot changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/demo/demoData.json
+          git commit -m "chore: refresh demo snapshot"
+          git push
