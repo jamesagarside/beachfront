@@ -174,10 +174,14 @@ export function usage(): string {
     "",
     "Usage:",
     "  beachfront link <owner>/<repo>   Add the Registry file and open a PR via gh",
+    "  beachfront init [<owner>/<repo>] Open the link PR onto the configured Instance",
+    "                                   (BEACHFRONT_INSTANCE); run inside the onboarded repo",
     "  beachfront --help                Show this help",
     "",
     "Linking opens a PR; review and merge it to start aggregating the repo (ADR-0002).",
-    "You need gh access to both <owner>/<repo> and this Instance repo.",
+    "`link` runs inside the Instance (pull); `init` runs inside the onboarded repo",
+    "and pushes onto the configured Instance. Either way you need gh access to",
+    "both <owner>/<repo> and the Instance repo.",
   ].join("\n");
 }
 

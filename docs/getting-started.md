@@ -121,6 +121,18 @@ npm run beachfront -- link owner/repo    # opens a PR to your Instance's Registr
 # (or `beachfront link owner/repo` if you've put the CLI on your PATH)
 ```
 
+`link` runs **inside your Instance** (pull). If instead you're standing in the repo you
+just onboarded, use the **push** direction — it opens the same Registry PR onto the
+Instance named by `BEACHFRONT_INSTANCE`:
+
+```sh
+BEACHFRONT_INSTANCE=owner/instance npm run beachfront -- init   # detects the current repo
+# or pass it explicitly:  npm run beachfront -- init owner/repo
+```
+
+Either way you need `gh` access to **both** the repo being linked and the Instance repo —
+Beachfront brokers no credentials of its own (ADR-0002).
+
 Merge that PR. The repo now shows up wherever you view the Estate — the
 [Beachfront plugin](plugin.md) (`npm run mcp`, or in Claude Desktop) or the web companion.
 
