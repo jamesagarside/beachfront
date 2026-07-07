@@ -2,10 +2,9 @@ import type { RepoRef } from "../config.ts";
 import { AttentionQueue } from "../github/AttentionQueue.tsx";
 import { ReadyForAgentPool } from "../github/ReadyForAgentPool.tsx";
 import { RunningAgentsSummary } from "../github/RunningAgentsSummary.tsx";
-import { useRegistryIssues } from "../github/useRegistryIssues.ts";
-import { useRegistryRuns } from "../github/useRegistryRuns.ts";
+import { useShoreline } from "../github/useShoreline.ts";
 import { ShoreCard } from "./ShoreCard.tsx";
-import { buildShoreSummary, tideLine } from "./shoreSummary.ts";
+import { tideLineText } from "./tideLine.ts";
 
 /**
  * The Shoreline home (#64, ADR-0009): the full cross-repo overview, carrying
@@ -23,9 +22,7 @@ export function ShorelineHome({
   token: string | null;
   repos: RepoRef[];
 }) {
-  const { loaded: issues, isPending } = useRegistryIssues(token, repos);
-  const { loaded: runs } = useRegistryRuns(token, repos);
-  const summary = buildShoreSummary(issues, runs);
+  const { shoreline, isPending } = useShoreline(token, repos);
 
   return (
     <div className="flex flex-col gap-10">
@@ -34,9 +31,9 @@ export function ShorelineHome({
           Shoreline
         </h2>
         <p className="mt-1.5 text-3xl font-light tracking-tight text-deep-sea">
-          {isPending && issues.length === 0
+          {isPending && shoreline.repos.length === 0
             ? "Reading the shoreline…"
-            : tideLine(summary)}
+            : tideLineText(shoreline)}
         </p>
         {/* Horizon line — the brand's sea/sky seam, closing the masthead. */}
         <div
@@ -56,13 +53,13 @@ export function ShorelineHome({
         >
           The shore
         </h2>
-        {summary.repos.length === 0 ? (
+        {shoreline.repos.length === 0 ? (
           <p className="mt-3 text-deep-sea/60">
             {isPending ? "Counting the castles…" : "No repos linked yet."}
           </p>
         ) : (
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {summary.repos.map((health) => (
+            {shoreline.repos.map((health) => (
               <li key={`${health.repo.owner}/${health.repo.repo}`}>
                 <ShoreCard health={health} />
               </li>
