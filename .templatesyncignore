@@ -1,0 +1,16 @@
+# Files actions-template-sync must never overwrite when pulling Tool-repo updates
+# into an Instance (ADR-0005). These are the per-Instance seam: an Instance's own
+# config, its Registry, and its local secrets are legitimately divergent from the
+# Tool repo and must survive every sync. Everything else is shared code and syncs.
+
+# Per-Instance config (host base path, Instance name, etc.)
+beachfront.config.*
+
+# The Instance's Registry — one file per peered repo (ADR-0002)
+repos/
+
+# Local credentials for onboarding/loop runs — gitignored, but guard anyway
+.sandcastle/.env*
+
+# This ignore list is itself per-Instance (an owner may add their own exclusions)
+.templatesyncignore

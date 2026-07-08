@@ -1,0 +1,63 @@
+name: Sync upstream (pull Tool-repo updates into this Instance)
+
+# The Instance <- Tool-repo update axis (ADR-0005). An Instance is a *copy* of the
+# Beachfront Tool repo, generated via "Use this template". When the Tool repo improves
+# the app/plugin/onboarder, an Instance pulls those changes in as a reviewable PR.
+#
+# Why an Action and not a raw upstream merge: a template-generated repo has *unrelated*
+# git history to the Tool repo, so a plain merge fails with "refusing to merge unrelated
+# histories". actions-template-sync computes the upstream diff and opens a PR instead —
+# no shared-history requirement.
+#
+# This is DISTINCT from the Managed-repo harness-update axis (scripts/beachfront-update.sh),
+# which refreshes the loop workflows a repo runs. This axis updates the Instance itself.
+#
+# Trigger is manual only for now (ADR-0005: "a schedule can follow" — not added yet), so
+# an owner pulls upstream when they choose and always reviews the sync PR before merging.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      BF_APP_ID: ${{ secrets.BEACHFRONT_APP_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # An App-token-opened PR triggers the Instance's own CI on the sync diff (a
+      # GITHUB_TOKEN PR does not — GitHub's anti-recursion rule, same as ADR-0007). The
+      # App is optional here: without it the sync PR still opens, it just won't run CI
+      # until the owner nudges it, which is fine for a diff they review by hand anyway.
+      - name: Mint the App token
+        id: app_token
+        if: ${{ env.BF_APP_ID != '' }}
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.BEACHFRONT_APP_ID }}
+          private-key: ${{ secrets.BEACHFRONT_APP_PRIVATE_KEY }}
+
+      # Files in .templatesyncignore are left untouched, protecting the per-Instance seam
+      # (beachfront.config.*, the repos/ Registry, .sandcastle/.env). Everything else is
+      # shared code and merges clean.
+      - name: Open a PR with upstream Tool-repo changes
+        uses: AndreasAugustin/actions-template-sync@v2
+        with:
+          github_token: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          source_repo_path: jamesagarside/beachfront
+          upstream_branch: main
+          pr_title: "chore: sync upstream Beachfront Tool repo"
+          pr_labels: upstream-sync
+          pr_body: |
+            Pulls the latest Beachfront Tool-repo changes into this Instance
+            (Instance ← Tool-repo update axis, ADR-0005).
+
+            Per-Instance files (`beachfront.config.*`, `repos/`, `.sandcastle/.env`)
+            are excluded via `.templatesyncignore`. Review the diff and merge.
