@@ -6,6 +6,10 @@ import {
   type TriageMapping,
   type TriageStateRole,
 } from "../triage/mapping.ts";
+import {
+  AgentUnavailableError,
+  assignIssueToAgent,
+} from "./assignAgent.ts";
 import { postIssueComment, setIssueStateRole } from "./editIssue.ts";
 import type { Issue } from "./issues.ts";
 
@@ -22,6 +26,7 @@ type Phase =
   | { kind: "idle" }
   | { kind: "saving" }
   | { kind: "saved"; message: string }
+  | { kind: "note"; message: string }
   | { kind: "error"; message: string };
 
 export function IssueTriageEditor({
@@ -109,6 +114,31 @@ export function IssueTriageEditor({
     }
   }
 
+  async function handOffToAgent() {
+    setPhase({ kind: "saving" });
+    try {
+      await assignIssueToAgent(token, repo, issue.number);
+      setPhase({
+        kind: "saved",
+        message: "Handed to the Copilot coding agent — it'll open a PR.",
+      });
+    } catch (err: unknown) {
+      // "Unavailable" is a calm state, not a failure: Copilot's coding agent
+      // just isn't enabled for this repo/user.
+      if (err instanceof AgentUnavailableError) {
+        setPhase({ kind: "note", message: err.message });
+        return;
+      }
+      setPhase({
+        kind: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Couldn't hand the issue to the agent.",
+      });
+    }
+  }
+
   const busy = phase.kind === "saving";
 
   return (
@@ -144,6 +174,20 @@ export function IssueTriageEditor({
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={handOffToAgent}
+          className="rounded bg-tide-teal px-3 py-1 text-xs text-white disabled:opacity-60"
+        >
+          Hand to agent
+        </button>
+        <span className="text-xs text-deep-sea/60">
+          Assigns the Copilot coding agent (your token).
+        </span>
+      </div>
+
       <div className="flex flex-col gap-1">
         <label
           htmlFor={`comment-${issue.number}`}
@@ -170,6 +214,11 @@ export function IssueTriageEditor({
 
       {phase.kind === "saved" && (
         <p role="status" className="text-xs text-tide-teal">
+          {phase.message}
+        </p>
+      )}
+      {phase.kind === "note" && (
+        <p role="status" className="text-xs text-driftwood">
           {phase.message}
         </p>
       )}

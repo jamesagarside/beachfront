@@ -8,12 +8,14 @@ import { defaultTriageMapping } from "../triage/mapping.ts";
 const addLabels = vi.fn();
 const removeLabel = vi.fn();
 const createComment = vi.fn();
+const graphql = vi.fn();
 
 vi.mock("octokit", () => ({
   Octokit: vi.fn().mockImplementation(() => ({
     rest: {
       issues: { addLabels, removeLabel, createComment },
     },
+    graphql,
   })),
 }));
 
@@ -107,6 +109,66 @@ describe("IssueTriageEditor", () => {
     expect(createComment).toHaveBeenCalledWith(
       expect.objectContaining({ body: "On it." }),
     );
+  });
+
+  it("hands the issue to the Copilot coding agent", async () => {
+    graphql
+      .mockResolvedValueOnce({
+        repository: {
+          issue: { id: "ISSUE_1" },
+          suggestedActors: {
+            nodes: [
+              { login: "copilot-swe-agent", id: "BOT_1", __typename: "Bot" },
+            ],
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        replaceActorsForAssignable: { assignable: { number: 7 } },
+      });
+
+    renderWithProviders(
+      <IssueTriageEditor
+        token="tok"
+        repo={REPO}
+        issue={issue}
+        mapping={mapping}
+        canWrite={true}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /hand to agent/i }));
+
+    expect(await screen.findByText(/copilot coding agent/i)).toBeInTheDocument();
+    expect(graphql).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a calm note when the coding agent is unavailable", async () => {
+    // Copilot is not among the repo's assignable actors.
+    graphql.mockResolvedValueOnce({
+      repository: {
+        issue: { id: "ISSUE_1" },
+        suggestedActors: {
+          nodes: [{ login: "octocat", id: "USER_1", __typename: "User" }],
+        },
+      },
+    });
+
+    renderWithProviders(
+      <IssueTriageEditor
+        token="tok"
+        repo={REPO}
+        issue={issue}
+        mapping={mapping}
+        canWrite={true}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /hand to agent/i }));
+
+    // Surfaced as a status note (driftwood), not a coral alert.
+    expect(await screen.findByText(/isn't available/i)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("surfaces a write-scope failure calmly", async () => {
