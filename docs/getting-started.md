@@ -175,9 +175,32 @@ To see *what* changed between vintages — and whether a repo is behind — read
 [harness changelog](harness-changelog.md). Its entries are keyed to the same SHA the stamp
 records, so a repo's `.sandcastle/.beachfront-version` maps straight to an entry.
 
-> Updating your **Instance** (the app, plugin, and onboarder itself) is a separate flow —
-> your Instance consumes Tool-repo updates as a sync PR. See [`CONTEXT.md`](../CONTEXT.md)
-> and the ADRs for the distribution model.
+> Updating your **Instance** (the app, plugin, and onboarder itself) is a separate axis —
+> see §8 below.
+
+---
+
+## 8. Keeping your Instance current
+
+Your Instance is a **copy** of the Beachfront Tool repo (you made it with "Use this
+template" in §1). When the Tool repo improves the app, plugin, or onboarder, pull those
+changes into your Instance as a reviewable PR:
+
+- **In GitHub:** your Instance → **Actions → "Sync upstream" → Run workflow**.
+- **From the CLI:** `gh workflow run sync-upstream.yml`.
+
+It opens a PR with the upstream diff for you to review and merge. Because a
+template-generated Instance has *unrelated* git history to the Tool repo, this uses a
+template-sync Action rather than a raw `git merge` (which would fail with "refusing to
+merge unrelated histories"). Your per-Instance files — `beachfront.config.*`, the
+`repos/` Registry, and `.sandcastle/.env` — are left untouched (they're listed in
+`.templatesyncignore`), so only shared code changes.
+
+> **Two update axes, don't confuse them.** This one — **Instance ← Tool-repo** — updates
+> the Instance you run. §7 above is the other axis — **Managed-repo harness** — which
+> refreshes the loop workflows a repo you onboarded runs (`beachfront-update.sh`). Pulling
+> a Tool-repo update into your Instance (this axis) may add new harness versions you then
+> roll out to Managed repos (that axis).
 
 ---
 
@@ -202,3 +225,4 @@ records, so a repo's `.sandcastle/.beachfront-version` maps straight to an entry
 - [`scripts/beachfront-onboard.sh`](../scripts/beachfront-onboard.sh) — the guided onboarder (its header lists every flag)
 - [`scripts/beachfront-update.sh`](../scripts/beachfront-update.sh) — re-apply the current harness to an already-onboarded repo
 - [`docs/harness-changelog.md`](harness-changelog.md) — what changed in the onboarded workflows / run config, keyed to the stamped version
+- [`.github/workflows/sync-upstream.yml`](../.github/workflows/sync-upstream.yml) — the Instance ← Tool-repo sync (§8)
