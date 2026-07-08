@@ -11,6 +11,9 @@
   --color-driftwood: #8a8580;
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* Reserved for the lowercase "beachfront" wordmark — a calm geometric sans.
+     UI text stays on --font-sans. Both faces are self-hosted (see main.tsx). */
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* The page itself is the beach: a faint sky-to-sand wash gives the pane depth

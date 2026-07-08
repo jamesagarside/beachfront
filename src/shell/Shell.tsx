@@ -57,7 +57,7 @@ function Sidebar({
       <div>
         <div className="flex items-center gap-2">
           <BrandMark />
-          <h1 className="text-2xl font-semibold lowercase tracking-tight">
+          <h1 className="font-display text-2xl font-semibold lowercase tracking-tight">
             beachfront
           </h1>
         </div>

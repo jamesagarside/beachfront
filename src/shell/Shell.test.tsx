@@ -33,6 +33,18 @@ describe("Shell", () => {
     expect(screen.getByText("content")).toBeInTheDocument();
   });
 
+  it("renders the wordmark in the display face, leaving UI text on the sans stack", () => {
+    render(
+      <Shell route={SHORELINE} repos={repos}>
+        <p />
+      </Shell>,
+    );
+    // Outfit is reserved for the wordmark; the rest of the UI stays on Inter.
+    expect(screen.getByRole("heading", { name: /beachfront/i })).toHaveClass(
+      "font-display",
+    );
+  });
+
   it("marks the Shoreline active on the home route", () => {
     render(
       <Shell route={SHORELINE} repos={repos}>
