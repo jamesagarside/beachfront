@@ -43,10 +43,46 @@ such a PR it:
    secrets, crypto, input validation, permissions, supply chain, CI) is a `FAIL` regardless
    of correctness, and "unsure if it's security-relevant" is treated as security-relevant.
    This is the semantic backstop to the mechanical security denylist in step 1.
-3. **Acts deterministically on the verdict**: only an explicit `PASS` enables
+3. **Acts deterministically on a strictly-parsed verdict**: the review agent emits its
+   decision as a single fenced JSON block (`{ "verdict": "PASS" | "FAIL", "summary": … }`),
+   and the workflow parses **only that structured channel** — never the surrounding prose —
+   via a unit-tested, fail-closed parser (`src/loop/reviewVerdict.ts`, invoked from CI by
+   `scripts/review-verdict.mts`). A missing block, several blocks, invalid JSON, a missing
+   field, or an out-of-enum verdict all resolve to FAIL. Only a well-formed `PASS` enables
    **GitHub-native auto-merge** (`gh pr merge --auto`); anything else (including a parse
-   failure or a missing linked issue) applies `needs-human` and comments the review. The
-   agent never merges directly — the workflow does, gated on the parsed verdict.
+   failure or a missing linked issue) routes the PR to a human. The agent never merges
+   directly — the workflow does, gated on the parsed verdict.
+
+### Trust model (the deliberate line)
+
+The **mechanical denylist is the human floor**: any diff touching a governance, security,
+supply-chain, CI/harness, or deploy-surface path is left for a human *regardless* of the
+review verdict — the AI gate cannot cross it. **Outside the denylist**, a strict structured
+`PASS` auto-merges (with CI still gating the actual merge). This keeps the loop as autonomous
+as possible on ordinary feature work while ensuring the classes of change where a wrong
+merge is expensive or irreversible always reach James.
+
+The denylist covers: governance (`docs/adr/**`, `CONTEXT.md`, `docs/brand.md`,
+`docs/agents/**`), security (`src/auth/**`, `*secret*`, `*credential*`, `*oauth*`,
+`*.pem`/`*.key`), supply chain (`package.json`/lockfiles), CI/config/harness
+(`.github/**`, `.sandcastle/**`, `.env*`, `beachfront.config.*`), and the deploy surface
+that ships to every Viewer (`index.html`, `vite.config.*`, `tsconfig*.json`, `wrangler.toml`,
+`src/link/**`, the MCP App-UI HTML builders) — as extended in PR #105.
+
+### Every human-gate is an explicit go/no-go
+
+Whenever a PR is left for a human — a **denylist hit** OR a **non-PASS verdict** — the
+workflow makes it a visible decision, never a silent workflow notice: it adds `needs-human`,
+assigns the human reviewer (`jamesagarside`, overridable via the `BEACHFRONT_HUMAN_REVIEWER`
+repo variable), and comments the **specific reason** (which paths tripped the denylist, or
+the review's summary) so the go/no-go happens in the PR itself. A non-PASS re-review also
+disarms any auto-merge an earlier `PASS` had armed.
+
+Why parse a structured channel instead of grepping prose: the review agent reads untrusted
+content (the diff and issue body), so a prompt injection there could make it *print* a magic
+verdict string. Grepping prose would let that forged string arm the merge. Reviewed content
+can still steer the review's prose, but the workflow reads only the JSON block and validates
+it strictly, so a forged or malformed verdict fails closed.
 
 Crucially, **the mechanical CI gates remain load-bearing**: enabling native auto-merge does
 not merge anything until the required `typecheck`/`test`/`build`/`gate` checks are green
@@ -72,7 +108,14 @@ mechanical path (`automerge.yml`) is unchanged and still governs human and non-l
 - **Security never auto-merges** — two layers: a mechanical denylist (auth/secrets/keys,
   supply chain, CI/harness/config paths) and a semantic security override in the review
   prompt (fail-closed when unsure). Correct-but-security-relevant work still goes to a human.
-- **Fail-closed** — no clear `PASS`, no linked issue, or any error → human-gated.
+- **Fail-closed, structured verdict** — the workflow parses a single fenced JSON block, not
+  free-text prose (`src/loop/reviewVerdict.ts`, unit-tested). A malformed, missing, or
+  ambiguous verdict, no linked issue, or any error → human-gated. This narrows what a
+  prompt-injected review can forge: it can steer prose, but the workflow no longer reads
+  prose for the merge signal.
+- **No silent human-gates** — every path that leaves a PR for a human (denylist hit or
+  non-PASS verdict) labels `needs-human`, assigns the reviewer, and comments the specific
+  reason, so the go/no-go happens in the PR rather than being buried in a workflow log.
 - **Auditable** — the verdict and reasoning are posted to the PR, so "why did this merge?"
   answers with the review, not a silent bot action.
 
