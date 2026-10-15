@@ -35,6 +35,8 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib/render-caller.sh
+source "$SCRIPT_DIR/lib/render-caller.sh"
 
 if [ -t 1 ]; then B=$'\033[1m'; D=$'\033[2m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[0m'; else B=""; D=""; G=""; Y=""; R=""; fi
 say()  { printf '%s\n' "$*"; }
@@ -44,8 +46,10 @@ warn() { printf '%s  ⚠ %s%s\n' "$Y" "$*" "$R"; }
 command -v gh  >/dev/null || { echo "✗ gh CLI is required"; exit 1; }
 gh repo view "$REPO" >/dev/null 2>&1 || { echo "✗ Cannot access $REPO with your gh login"; exit 1; }
 
-# Overlay files that are ALWAYS part of an onboarded repo.
-CORE_FILES=(.sandcastle/prompt.md .sandcastle/main.mts .github/workflows/sandcastle.yml)
+# Overlay files that are ALWAYS part of an onboarded repo and refreshed verbatim.
+# sandcastle.yml is NOT here: it's a thin PINNED CALLER (ADR-0013), re-rendered
+# from the template with a fresh pin below, not copied byte-for-byte.
+CORE_FILES=(.sandcastle/prompt.md .sandcastle/main.mts)
 # Optional workflows: refreshed only if the target already has them.
 OPTIONAL_FILES=(.github/workflows/automerge.yml .github/workflows/auto-review.yml .github/workflows/auto-update.yml)
 
@@ -92,6 +96,14 @@ for f in "${TO_REFRESH[@]}"; do
   cp "$SRC_ROOT/$f" "$f"
   if ! git diff --quiet -- "$f"; then CHANGED+=("$f"); say "  · updated $f"; fi
 done
+
+# Re-render the loop caller with a fresh pin (ADR-0013). This also migrates an
+# older repo whose sandcastle.yml is still a copied body into the pinned-caller
+# form. A pin bump is exactly what adopting a newer loop body means now.
+render_sandcastle_caller "$SRC_ROOT" .github/workflows/sandcastle.yml
+if ! git diff --quiet -- .github/workflows/sandcastle.yml; then
+  CHANGED+=(.github/workflows/sandcastle.yml); say "  · updated .github/workflows/sandcastle.yml (pin)"
+fi
 
 printf '%s\n' "$NEW_STAMP" > .sandcastle/.beachfront-version
 

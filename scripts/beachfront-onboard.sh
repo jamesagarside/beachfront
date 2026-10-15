@@ -47,6 +47,8 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib/render-caller.sh
+source "$SCRIPT_DIR/lib/render-caller.sh"
 
 # ---- guided-mode helpers ----------------------------------------------------
 INTERACTIVE=1
@@ -264,7 +266,10 @@ npx -y @ai-hero/sandcastle@latest init \
 cp "$SRC_ROOT/.sandcastle/prompt.md" .sandcastle/prompt.md
 cp "$SRC_ROOT/.sandcastle/main.mts"  .sandcastle/main.mts
 mkdir -p .github/workflows
-cp "$SRC_ROOT/.github/workflows/sandcastle.yml" .github/workflows/
+# The loop is a thin PINNED CALLER over the Tool repo's reusable body (ADR-0013),
+# not a copied body — pinned to this Tool repo commit (an immutable SHA). The
+# optional gate workflows below are still copied verbatim (ported separately).
+render_sandcastle_caller "$SRC_ROOT" .github/workflows/sandcastle.yml
 INSTALLED="sandcastle.yml"
 ADD_PATHS=(.sandcastle .github/workflows/sandcastle.yml package.json docs/agents)
 
