@@ -29,6 +29,7 @@ function countsFor(
     issues,
     mapping: repoMapping,
     runs: [],
+    harnessVersion: null,
   };
   return buildRepoDeck(estate).counts;
 }

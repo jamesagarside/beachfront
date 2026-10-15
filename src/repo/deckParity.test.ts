@@ -30,7 +30,13 @@ function issue(number: number, labels: string[]): Issue {
 }
 
 function estate(issues: Issue[], repoMapping: TriageMapping | null): RepoEstate {
-  return { repo: { owner: "acme", repo: "widgets" }, issues, mapping: repoMapping, runs: [] };
+  return {
+    repo: { owner: "acme", repo: "widgets" },
+    issues,
+    mapping: repoMapping,
+    runs: [],
+    harnessVersion: null,
+  };
 }
 
 /** Role → sorted issue numbers, as the web deck (core) buckets them. */

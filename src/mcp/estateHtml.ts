@@ -58,6 +58,28 @@ function fedCount(repo: EstateRepoView): number {
 }
 
 /**
+ * The harness-drift chip for a repo (#115). Coral stays reserved for the
+ * Attention queue (docs/brand.md), so drift never borrows it: an up-to-date
+ * harness reads tide teal (handled), while `behind` and `unknown` sit in calm
+ * driftwood. A `behind` chip carries the update command in its title, pointing
+ * the Viewer at `scripts/beachfront-update.sh`.
+ */
+function harnessChip(repo: EstateRepoView): string {
+  const { harness } = repo;
+  switch (harness.status) {
+    case "current":
+      return `<span class="chip harness ok">harness current</span>`;
+    case "behind":
+      return (
+        `<span class="chip harness behind" title="${escapeHtml(harness.hint ?? "")}">` +
+        `harness behind</span>`
+      );
+    case "unknown":
+      return `<span class="chip harness unknown">harness ?</span>`;
+  }
+}
+
+/**
  * The sunset/horizon mark (docs/brand.md): a pane framing a horizon line with the
  * sun on the tide. Inline SVG so the document stays self-contained.
  */
@@ -133,6 +155,7 @@ function renderRepoTile(repo: EstateRepoView): string {
     (repo.attentionCount > 0
       ? `<span class="chip need">${repo.attentionCount} need you</span>`
       : "") +
+    harnessChip(repo) +
     `</span>` +
     `</button>`
   );
@@ -220,6 +243,9 @@ export function renderEstateHtml(view: EstateView): string {
   .chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #f3ead6; color: ${DRIFTWOOD}; }
   .chip.running, .chip.fed { background: rgba(27,153,139,0.14); color: ${TIDE_TEAL}; }
   .chip.need { background: rgba(255,140,97,0.18); color: ${CORAL}; font-weight: 600; }
+  .chip.harness.ok { background: rgba(27,153,139,0.14); color: ${TIDE_TEAL}; }
+  .chip.harness.behind { background: rgba(138,133,128,0.18); color: ${DRIFTWOOD}; font-weight: 600; }
+  .chip.harness.unknown { background: #f3ead6; color: ${DRIFTWOOD}; }
   .empty { color: ${DRIFTWOOD}; margin: 4px 0 0; }
   .skipped { padding: 0 20px 20px; color: ${DRIFTWOOD}; font-size: 12px; }
   code { background: #f3ead6; padding: 0 4px; border-radius: 4px; }

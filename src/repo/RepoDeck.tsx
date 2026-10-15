@@ -43,7 +43,15 @@ export function RepoDeck({
   // One canonical view-model for all three panes (#109): the same bucketing and
   // run fold the MCP deck stands on, so the surfaces can't disagree.
   const deck = issues
-    ? buildRepoDeck({ repo, issues, mapping: mapping ?? null, runs: runs ?? [] })
+    ? buildRepoDeck({
+        repo,
+        issues,
+        mapping: mapping ?? null,
+        runs: runs ?? [],
+        // The per-repo deck doesn't render harness drift — that's a
+        // shore-level concern (#115) — so the stamp isn't fetched here.
+        harnessVersion: null,
+      })
     : null;
 
   return (

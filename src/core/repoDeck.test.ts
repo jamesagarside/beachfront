@@ -13,7 +13,7 @@ function label(name: string) {
 }
 
 function estate(issues: Issue[], runs: AgentRun[] = []): RepoEstate {
-  return { repo: REPO, issues, mapping, runs };
+  return { repo: REPO, issues, mapping, runs, harnessVersion: null };
 }
 
 describe("buildRepoDeck — kanban", () => {
@@ -71,6 +71,7 @@ describe("buildRepoDeck — kanban", () => {
       repo: REPO,
       mapping: null,
       runs: [],
+      harnessVersion: null,
       issues: [makeIssue({ number: 1, labels: [label("ready-for-agent")] })],
     });
     expect(deck.counts.untriaged).toBe(1);

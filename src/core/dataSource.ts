@@ -27,4 +27,16 @@ export interface EstateDataSource {
   fetchTriageMapping(repo: RepoRef): Promise<TriageMapping | null>;
   /** A repo's recent Agent runs (#10). */
   fetchAgentRuns(repo: RepoRef): Promise<AgentRun[]>;
+  /**
+   * The harness version stamped in a repo's `.sandcastle/.beachfront-version`
+   * (#115), or `null` when it ships no stamp (older onboarded repos). Optional:
+   * a surface that can't read it leaves the repo's drift `unknown`.
+   */
+  fetchHarnessVersion?(repo: RepoRef): Promise<string | null>;
+  /**
+   * The Tool repo's current harness version this surface runs against (#115),
+   * or `null` when it can't be resolved here. Optional for the same reason —
+   * without it every repo's drift stays `unknown`.
+   */
+  currentHarnessVersion?(): Promise<string | null>;
 }

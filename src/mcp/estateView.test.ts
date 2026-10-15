@@ -7,8 +7,13 @@ import { buildEstateView, renderEstateText } from "./estateView.ts";
 const REPO_A = { owner: "octo", repo: "alpha" };
 const REPO_B = { owner: "octo", repo: "beta" };
 
-async function view(fixtures: Parameters<typeof mockDataSource>[0]) {
-  return buildEstateView(await aggregateEstate(mockDataSource(fixtures)));
+async function view(
+  fixtures: Parameters<typeof mockDataSource>[0],
+  currentHarnessVersion: string | null = null,
+) {
+  return buildEstateView(
+    await aggregateEstate(mockDataSource(fixtures, currentHarnessVersion)),
+  );
 }
 
 describe("buildEstateView", () => {
@@ -138,6 +143,44 @@ describe("renderEstateText", () => {
     );
     expect(text.toLowerCase()).toContain("skipped");
     expect(text).toContain("octo/alpha");
+  });
+
+  it("carries each repo's harness drift into the serialisable view", async () => {
+    const v = await view(
+      [
+        { repo: REPO_A, harnessVersion: "old1234" },
+        { repo: REPO_B, harnessVersion: "cur5678" },
+      ],
+      "cur5678",
+    );
+
+    expect(v.repos[0].harness.status).toBe("behind");
+    expect(v.repos[0].harness.hint).toBe(
+      "scripts/beachfront-update.sh octo/alpha",
+    );
+    expect(v.repos[1].harness.status).toBe("current");
+  });
+
+  it("points a behind repo at the update command in the text floor", async () => {
+    const text = renderEstateText(
+      await view([{ repo: REPO_A, harnessVersion: "old1234" }], "cur5678"),
+    );
+    expect(text).toContain("harness behind (old1234 → cur5678)");
+    expect(text).toContain("scripts/beachfront-update.sh octo/alpha");
+  });
+
+  it("says so plainly when a repo's harness version is unknown", async () => {
+    const text = renderEstateText(
+      await view([{ repo: REPO_A }], "cur5678"), // no stamp
+    );
+    expect(text).toContain("harness version unknown");
+  });
+
+  it("stays calm for an up-to-date repo (no harness line)", async () => {
+    const text = renderEstateText(
+      await view([{ repo: REPO_A, harnessVersion: "cur5678" }], "cur5678"),
+    );
+    expect(text).not.toContain("harness");
   });
 });
 

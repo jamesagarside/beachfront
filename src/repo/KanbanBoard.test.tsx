@@ -25,6 +25,7 @@ function columnsFor(issues: Issue[], repoMapping = mapping) {
     issues,
     mapping: repoMapping,
     runs: [],
+    harnessVersion: null,
   };
   return buildRepoDeck(estate).columns;
 }
