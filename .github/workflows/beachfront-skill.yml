@@ -1,0 +1,165 @@
+name: Beachfront Skill (on-demand)
+
+# On-demand Skill run (ADR-0004). A Viewer dispatches ONE named Skill against ONE
+# issue from Beachfront (browser -> Actions API with the Viewer's token). This is
+# distinct from the standing autonomous loop in sandcastle.yml (ADR-0006), which
+# drains the whole `ready-for-agent` backlog on its own schedule.
+#
+# workflow_dispatch returns 204 with no run id, so Beachfront cannot learn the run
+# id from the dispatch call. Instead it passes a `correlation_id`, which this
+# workflow stamps into BOTH the branch name and the PR title; Beachfront polls the
+# Actions list and matches the resulting run / PR by that id (ADR-0004).
+#
+# Required repo Secret:
+#   CLAUDE_CODE_OAUTH_TOKEN  (run `claude setup-token` locally and paste the result)
+#   — or set ANTHROPIC_API_KEY instead and swap the env line below.
+# Optional (as in sandcastle.yml): BEACHFRONT_APP_ID / BEACHFRONT_APP_PRIVATE_KEY
+#   open the PR with a GitHub App token so CI triggers; otherwise it falls back to
+#   GITHUB_TOKEN and CI does NOT run on the PR (GitHub's anti-recursion rule).
+
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: "Skill name to run (e.g. triage, diagnose)"
+        required: true
+        type: string
+      issue:
+        description: "Issue number to run the skill against"
+        required: true
+        type: string
+      correlation_id:
+        description: "Opaque id Beachfront uses to find this run and its PR"
+        required: true
+        type: string
+
+# One run per correlation id — never collapse two distinct dispatches together.
+concurrency:
+  group: beachfront-skill-${{ inputs.correlation_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      # Surfaced so the App-token step can be conditionally skipped when no App is
+      # configured (secrets aren't usable directly in a step `if:`).
+      BF_APP_ID: ${{ secrets.BEACHFRONT_APP_ID }}
+      SKILL_NAME: ${{ inputs.skill }}
+      ISSUE_NUM: ${{ inputs.issue }}
+      CID: ${{ inputs.correlation_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm install` (not `ci`) so this same template works in any onboarded repo,
+      # whose lockfile may not be perfectly in sync with the injected deps. This
+      # install only needs to provide `tsx` + the Sandcastle CLI to LAUNCH the run
+      # on the host; the agent does its own install inside the sandbox.
+      - run: npm install --no-audit
+
+      # Keep the host working tree pristine before the run. merge-to-head ends with
+      # a host-side `git merge`, which aborts on a dirty tree; `npm install` above
+      # can rewrite a drifted package-lock.json. Discard that churn. See ADR-0011.
+      - name: Keep the host tree clean for merge-to-head
+        run: git checkout -- .
+
+      - name: Write Sandcastle env from secrets and dispatch inputs
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .sandcastle
+          # SKILL / ISSUE / CORRELATION_ID flow into the sandbox via .env so the
+          # skill prompt (.sandcastle/skill-prompt.md) can read them there.
+          {
+            echo "CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN}"
+            echo "GH_TOKEN=${GH_TOKEN}"
+            echo "SKILL=${SKILL_NAME}"
+            echo "ISSUE=${ISSUE_NUM}"
+            echo "CORRELATION_ID=${CID}"
+          } > .sandcastle/.env
+
+      - name: Build the sandbox image
+        run: npx @ai-hero/sandcastle docker build-image
+
+      - name: Run the named skill
+        env:
+          CI: "true"
+        run: npx tsx .sandcastle/skill.mts
+
+      # The Actions summary only shows the SyncError, not the real worker log
+      # (Sandcastle tails it to .sandcastle/logs/**). On failure, print those logs
+      # inline AND upload them so a broken run is diagnosable without re-running.
+      - name: Surface the worker log on failure
+        if: failure()
+        run: |
+          echo "::group::.sandcastle/logs"
+          for f in .sandcastle/logs/*.log; do
+            [ -e "$f" ] || { echo "(no logs found)"; break; }
+            echo "===== $f ====="
+            cat "$f"
+          done
+          echo "::endgroup::"
+
+      - name: Upload the worker log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: beachfront-skill-logs-${{ github.run_id }}
+          path: .sandcastle/logs/**
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Mint a short-lived GitHub App installation token to open the PR with. Skipped
+      # when no App is configured; the next step then falls back to GITHUB_TOKEN.
+      - name: Mint the PR-opener token (GitHub App, if configured)
+        id: pr_token
+        if: ${{ env.BF_APP_ID != '' }}
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.BEACHFRONT_APP_ID }}
+          private-key: ${{ secrets.BEACHFRONT_APP_PRIVATE_KEY }}
+
+      - name: Open a PR stamped with the correlation id
+        # App token if we minted one (so CI triggers on the PR), else GITHUB_TOKEN.
+        env:
+          GH_TOKEN: ${{ steps.pr_token.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "sandcastle[bot]"
+          git config user.email "sandcastle@users.noreply.github.com"
+          if git diff --quiet origin/main; then
+            echo "Skill '${SKILL_NAME}' produced no changes for #${ISSUE_NUM} (correlation ${CID})."
+            echo "The skill may have only commented on the issue — Beachfront surfaces that via Aggregation."
+            exit 0
+          fi
+          # The correlation id goes into BOTH the branch name and the PR title so
+          # Beachfront can match this run/PR back to its dispatch (ADR-0004).
+          BRANCH="beachfront-skill/${CID}"
+          git switch -c "$BRANCH"
+          # Push with GH_TOKEN, not checkout's persisted GITHUB_TOKEN: the built-in
+          # token can never push .github/workflows/* changes; the App token can.
+          # checkout stores GITHUB_TOKEN as an http.extraheader that overrides URL
+          # credentials, so drop it or the push still authenticates as the built-in
+          # token.
+          git config --unset-all "http.https://github.com/.extraheader" || true
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+          # Build the body with real newlines (no leading indent, or markdown would
+          # render the indented lines as a code block).
+          BODY="Ran the \`${SKILL_NAME}\` skill against #${ISSUE_NUM}, dispatched from Beachfront (ADR-0004)."
+          BODY="${BODY}"$'\n\n'"Correlation: \`${CID}\`"
+          BODY="${BODY}"$'\n\n'"Review before merging."
+          gh pr create --base main --head "$BRANCH" \
+            --title "Beachfront skill: ${SKILL_NAME} on #${ISSUE_NUM} (${CID})" \
+            --body "$BODY"
